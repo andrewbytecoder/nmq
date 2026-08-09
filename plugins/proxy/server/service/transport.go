@@ -77,7 +77,7 @@ type TransportManager struct {
 
 // NewTransportManger 创建传输管理器实例。
 // spiffeXSource 可以为 nil（不使用 SPIFFE 的场景）。
-func NewTransportManger(spiffeXSource SpiffeX509Source) *TransportManager {
+func NewTransportManger(log *zap.Logger, spiffeXSource SpiffeX509Source) *TransportManager {
 	return &TransportManager{
 		roundTrippers: make(map[string]http.RoundTripper),
 		configs:       make(map[string]*dynamic.ServersTransport),
