@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/andrewbytecoder/nmq/pkg/types"
+	"github.com/andrewbytecoder/nmq/plugins/proxy/tls"
 )
 
 const (
@@ -574,7 +575,7 @@ type Redis struct {
 	Endpoints []string `json:"endpoints,omitempty" toml:"endpoints,omitempty" yaml:"endpoints,omitempty"`
 	// TLS defines TLS-specific configurations, including the CA, certificate, and key,
 	// which can be provided as a file path or file content.
-	TLS *types.ClientTLS `json:"tls,omitempty" toml:"tls,omitempty" yaml:"tls,omitempty" export:"true"`
+	TLS *tls.ClientTLS `json:"tls,omitempty" toml:"tls,omitempty" yaml:"tls,omitempty" export:"true"`
 	// Username defines the username to connect to the Redis server.
 	Username string `json:"username,omitempty" toml:"username,omitempty" yaml:"username,omitempty" loggable:"false"`
 	// Password defines the password to connect to the Redis server.

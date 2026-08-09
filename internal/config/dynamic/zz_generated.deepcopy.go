@@ -568,7 +568,7 @@ func (in *TLSClientConfig) DeepCopyInto(out *TLSClientConfig) {
 	}
 	if in.PeerCertSANs != nil {
 		in, out := &in.PeerCertSANs, &out.PeerCertSANs
-		*out = make([]types.SAN, len(*in))
+		*out = make([]tls.SAN, len(*in))
 		copy(*out, *in)
 	}
 	if in.Spiffe != nil {

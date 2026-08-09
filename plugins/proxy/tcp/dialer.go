@@ -12,6 +12,7 @@ import (
 
 	"github.com/andrewbytecoder/nmq/internal/config/dynamic"
 	"github.com/andrewbytecoder/nmq/pkg/types"
+	tls2 "github.com/andrewbytecoder/nmq/plugins/proxy/tls"
 	"github.com/pires/go-proxyproto"
 	"github.com/spiffe/go-spiffe/v2/bundle/x509bundle"
 	"github.com/spiffe/go-spiffe/v2/spiffeid"
@@ -298,14 +299,14 @@ func (d *DialerManager) Build(config *dynamic.TCPServersLoadBalancer, isTLS bool
 
 			// 收集所有需要验证的对端证书 SAN。
 			// 先从 PeerCertSANs 复制一份，避免修改原始配置数据。
-			peerCertSANs := make([]types.SAN, len(st.TLS.PeerCertSANs))
+			peerCertSANs := make([]tls2.SAN, len(st.TLS.PeerCertSANs))
 			copy(peerCertSANs, st.TLS.PeerCertSANs)
 
 			// 判断：是否配置了 PeerCertURI（URI 类型 SAN 校验，已废弃）。
 			// 如果设置了 PeerCertURI，将其包装成 URI 型 SAN 并追加到校验列表。
 			if st.TLS.PeerCertURI != "" {
-				peerCertSANs = append(peerCertSANs, types.SAN{
-					Type:  types.SANURIType,
+				peerCertSANs = append(peerCertSANs, tls2.SAN{
+					Type:  tls2.SANURIType,
 					Value: st.TLS.PeerCertURI,
 				})
 			}
@@ -316,7 +317,7 @@ func (d *DialerManager) Build(config *dynamic.TCPServersLoadBalancer, isTLS bool
 			// 是否匹配配置中指定的值。
 			if len(peerCertSANs) > 0 {
 				tlsConfig.VerifyPeerCertificate = func(rawCerts [][]byte, _ [][]*x509.Certificate) error {
-					return types.VerifyPeerCertificate(peerCertSANs, tlsConfig.RootCAs, rawCerts)
+					return tls2.VerifyPeerCertificate(peerCertSANs, tlsConfig.RootCAs, rawCerts)
 				}
 			}
 		}
