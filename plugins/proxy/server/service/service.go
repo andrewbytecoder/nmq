@@ -16,9 +16,11 @@ import (
 	"github.com/andrewbytecoder/nmq/pkg/httputil"
 	"github.com/andrewbytecoder/nmq/pkg/safe"
 	"github.com/andrewbytecoder/nmq/plugins/proxy/healthcheck"
+	"github.com/andrewbytecoder/nmq/plugins/proxy/server/cookie"
 	"github.com/andrewbytecoder/nmq/plugins/proxy/server/provider"
 	"github.com/andrewbytecoder/nmq/plugins/proxy/server/recursion"
 	"github.com/containous/alice"
+	"go.uber.org/zap"
 )
 
 type ProxyBuilder interface {
@@ -35,6 +37,7 @@ type middlewareChainBuilder interface {
 }
 
 type Manager struct {
+	log              *zap.Logger
 	routinePool      *safe.Pool
 	transportManager httputil.TransportManager
 	proxyBuilder     ProxyBuilder
@@ -125,6 +128,40 @@ func (m *Manager) BuildHTTP(rootCtx context.Context, serviceName string) (http.H
 		var err error
 		lb, err = m.g
 	}
+
+}
+
+func (m *Manager) getLoadBalancerServiceHandler(ctx context.Context, serviceName string, info *runtimecfg.ServiceInfo) (http.Handler, error) {
+	service := info.LoadBalancer
+
+	m.log.Info("creating load balancer service", zap.Any("service", service))
+
+	// should we keep this config value as Go is now handling stream response correctly
+	flushInternal := time.Duration(dynamic.DefaultFlushInterval)
+	if service.ResponseForwarding != nil {
+		flushInternal = time.Duration(service.ResponseForwarding.FlushInterval)
+	}
+
+	if len(service.ServersTransport) > 0 {
+		service.ServersTransport = provider.GetQualifiedName(ctx, service.ServersTransport)
+	}
+
+	if service.Sticky != nil && service.Sticky.Cookie != nil {
+		service.Sticky.Cookie.Name = cookie.GetName(service.Sticky.Cookie.Name, serviceName)
+	}
+
+	// We make sure that the PassHostHeader value is defined to avoid panics
+	if service.PassHostHeader != nil {
+		passHostHeader := *service.PassHostHeader
+	}
+	//
+	//var lb serverBalancer
+	//switch service.Strategy {
+	//// Here we are handling the empty value comply with providers that are not applying defaults(e.g. REST provider
+	//// todo: remove this empty check when all providers apply defaults values
+	//case dynamic.BalancerStrategyWRR,"":
+	//	lb = wrr.
+	//}
 
 }
 
