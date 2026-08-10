@@ -19,6 +19,7 @@ import (
 	"github.com/andrewbytecoder/nmq/plugins/proxy/server/cookie"
 	"github.com/andrewbytecoder/nmq/plugins/proxy/server/provider"
 	"github.com/andrewbytecoder/nmq/plugins/proxy/server/recursion"
+	"github.com/andrewbytecoder/nmq/plugins/proxy/server/service/loadbalancer/wrr"
 	"github.com/containous/alice"
 	"go.uber.org/zap"
 )
@@ -151,17 +152,18 @@ func (m *Manager) getLoadBalancerServiceHandler(ctx context.Context, serviceName
 	}
 
 	// We make sure that the PassHostHeader value is defined to avoid panics
+	passHostHeader := dynamic.DefaultPassHostHeader
 	if service.PassHostHeader != nil {
-		passHostHeader := *service.PassHostHeader
+		passHostHeader = *service.PassHostHeader
 	}
-	//
-	//var lb serverBalancer
-	//switch service.Strategy {
-	//// Here we are handling the empty value comply with providers that are not applying defaults(e.g. REST provider
-	//// todo: remove this empty check when all providers apply defaults values
-	//case dynamic.BalancerStrategyWRR,"":
-	//	lb = wrr.
-	//}
+
+	var lb serverBalancer
+	switch service.Strategy {
+	// Here we are handling the empty value comply with providers that are not applying defaults(e.g. REST provider
+	// todo: remove this empty check when all providers apply defaults values
+	case dynamic.BalancerStrategyWRR, "":
+		lb = wrr.New
+	}
 
 }
 
