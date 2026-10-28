@@ -1,6 +1,7 @@
 package webui
 
 import (
+	"context"
 	"fmt"
 
 	"github.com/andrewbytecoder/nmq/interfaces"
@@ -10,80 +11,65 @@ import (
 	"github.com/andrewbytecoder/nmq/plugins/webui/ctx"
 	"github.com/andrewbytecoder/nmq/plugins/webui/routeinfoprovider"
 	"github.com/andrewbytecoder/nmq/plugins/webui/storage"
+	"github.com/gin-gonic/gin"
+	"github.com/spf13/cobra"
 	"go.uber.org/zap"
 )
 
 const componentName = "webui"
 
 type WebUI struct {
-	nmq.ComponentBase
-
+	nmq.Base
+	log *zap.Logger
 	ctx *ctx.Context
 }
 
-func NewWebComponent(ctx nmq.Context) *WebUI {
-	component := &WebUI{
-		ComponentBase: nmq.NewComponentBase(ctx),
-	}
-
-	return component
+func New() *WebUI {
+	return &WebUI{}
 }
 
-func (c *WebUI) GetInterface(uuid string) any {
-	return nil
-}
+func (c *WebUI) Name() string { return interfaces.ProxyComponentName }
 
-func (c *WebUI) Init() error {
+func (c *WebUI) Version() string { return "1.0.0" }
+
+func (c *WebUI) Dependencies() []string { return nil }
+
+func (c *WebUI) Init(context nmq.Context) error {
+	c.Bind(context)
 	// 1. 初始化上下文环境
 	c.ctx = ctx.NewContext(c.NmqCtx)
-
 	return nil
 }
 
-func (c *WebUI) Start() error {
+func (c *WebUI) Services() map[string]any {
+	return map[string]any{}
+}
+
+func (c *WebUI) Start(context.Context) error {
 	// 2. 初始化路由管理器
-	r, ok := c.NmqCtx.GetInterface(interfaces.NetworkComponentName).(gin.IRouter)
-	if !ok {
+	r, err := nmq.Require[gin.IRouter](c.NmqCtx, interfaces.NetworkComponentName)
+	if err != nil {
 		c.Log.Error("get router manager failed")
 		return fmt.Errorf("get router manager failed")
 	}
 	c.ctx.SetRouter(r)
 
-	go func() {
-		err := c.run()
-		if err != nil {
-			c.Log.Error("start webui plugin failed", zap.Error(err))
-			return
-		}
-	}()
-
 	return nil
 }
 
-func (c *WebUI) Stop() error {
-	return nil
+func (c *WebUI) Stop(context.Context) error { return nil }
+
+func (c *WebUI) Commands() []*cobra.Command {
+	return []*cobra.Command{{
+		Use:        "proxy",
+		Short:      "Proxy commands",
+		Long:       "Proxy commands",
+		SuggestFor: []string{"proxy --config.file=proxy.yaml"},
+		RunE:       c.Run,
+	}}
 }
 
-func (c *WebUI) Reset() error {
-	return nil
-}
-
-func (c *WebUI) GetName() string {
-	return interfaces.WebComponentName
-}
-
-func (c *WebUI) GetVersion() string {
-	return "1.0.0"
-}
-
-func (c *WebUI) Notify(event string, data any) {
-}
-
-func (c *WebUI) GetStatus() nmq.ComponentStatus {
-	return c.Status
-}
-
-func (c *WebUI) run() error {
+func (c *WebUI) Run(cmd *cobra.Command, args []string) error {
 	listenAddr := config.GetNetworkConfig().GetWebuiConfig().GetAddress()
 
 	server, err := api.NewServer(api.Config{
