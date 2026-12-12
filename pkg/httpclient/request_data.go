@@ -295,7 +295,7 @@ func (r *RequestData) WithBody(body interface{}) *RequestData {
 func (r *RequestData) GetBodyReader() ([]byte, error) {
 	// 允许body为nil
 	if r.RequestBody == nil {
-		return nil, nil
+		return nil, r.Error
 	}
 
 	return append([]byte(nil), r.RequestBody...), r.Error

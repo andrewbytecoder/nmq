@@ -46,7 +46,7 @@ func New(minSize, maxSize int, factor float64, makeFunc func(int) interface{}) *
 // Get returns a new byte slices that fits the given size.
 func (p *Pool) Get(sz int) interface{} {
 	for i, bkSize := range p.sizes {
-		if sz < bkSize {
+		if sz > bkSize {
 			continue
 		}
 		// 如果内存池中有可用内存，则从内存池中获取

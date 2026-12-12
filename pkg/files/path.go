@@ -9,6 +9,9 @@ import (
 )
 
 func ConstructPath(dir string, fileName string) string {
+	if dir == "." || dir == "./" {
+		return "./" + path.Join("", fileName)
+	}
 	return path.Join(dir, fileName)
 }
 

@@ -705,22 +705,33 @@ func cleanRemotePath(p string) string {
 	if p == "" {
 		return "."
 	}
+	hadBackslash := strings.Contains(p, "\\")
 	p = strings.ReplaceAll(p, "\\", "/")
-	return path.Clean(p)
+	p = path.Clean(p)
+	if hadBackslash && p != "." && !strings.HasPrefix(p, "/") {
+		return "/" + p
+	}
+	return p
 }
 
 func joinRemotePath(elem ...string) string {
 	parts := make([]string, 0, len(elem))
+	hadBackslash := false
 	for _, item := range elem {
 		if strings.TrimSpace(item) == "" {
 			continue
 		}
+		hadBackslash = hadBackslash || strings.Contains(item, "\\")
 		parts = append(parts, strings.ReplaceAll(item, "\\", "/"))
 	}
 	if len(parts) == 0 {
 		return "."
 	}
-	return path.Clean(path.Join(parts...))
+	joined := path.Clean(path.Join(parts...))
+	if hadBackslash && !strings.HasPrefix(joined, "/") {
+		return "/" + joined
+	}
+	return joined
 }
 
 func normalizePerm(perm os.FileMode) os.FileMode {

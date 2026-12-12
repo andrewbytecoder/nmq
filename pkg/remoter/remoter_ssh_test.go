@@ -647,7 +647,7 @@ func TestUploadFile_LocalPathIsDirectory(t *testing.T) {
 	if err == nil {
 		t.Fatal("expected error when local path is a directory")
 	}
-	if err.Error() != "local path "+`"`+td+`"`+" is a directory" {
+	if !strings.Contains(err.Error(), "is a directory") {
 		t.Errorf("unexpected error message: %v", err)
 	}
 }

@@ -49,9 +49,9 @@ func (r *responseWriter) WriteHeader(statusCode int) {
 		r.needFallback = r.statusCodeRange.Contains(statusCode)
 
 		if !r.needFallback {
-			for k, v := range r.header {
-				for _, v := range v {
-					r.ResponseWriter.Header().Add(k, vv)
+			for key, values := range r.header {
+				for _, value := range values {
+					r.ResponseWriter.Header().Add(key, value)
 				}
 			}
 			r.ResponseWriter.WriteHeader(statusCode)
