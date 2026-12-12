@@ -15,9 +15,6 @@ export default ({ mode }: { mode: string }) => {
       vue({
         template: {
           transformAssetUrls,
-          compilerOptions: {
-            isCustomElement: (tag) => ['hub-ui-demo-app', 'hub-button-app'].includes(tag),
-          },
         },
       }),
       vuetify({ autoImport: true }),
@@ -43,12 +40,12 @@ export default ({ mode }: { mode: string }) => {
         'src/pages/api/ApiHandlersPage.vue.spec.ts',
         'src/pages/certificates/CertificateDetailPage.spec.ts',
         'src/pages/certificates/CertificatesPage.vue.spec.ts',
-        'src/pages/hub-demo/HubDemoPage.spec.ts',
         'src/pages/http/HttpDetailPages.spec.ts',
         'src/pages/http/HttpMiddlewaresPage.vue.spec.ts',
         'src/pages/http/HttpRoutersPage.vue.spec.ts',
         'src/pages/http/HttpServicesPage.vue.spec.ts',
         'src/pages/storage/SqliteStoragePages.spec.ts',
+        'src/pages/storage/RqliteStoragePages.spec.ts',
         'src/pages/tcp/TcpCollections.spec.ts',
         'src/pages/tcp/TcpDetailPages.spec.ts',
         'src/pages/udp/UdpCollections.spec.ts',

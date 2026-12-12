@@ -1,26 +1,27 @@
 package ctx
 
 import (
-	"github.com/andrewbytecoder/nmq/interfaces/nmq"
+	"github.com/andrewbytecoder/nmq/interfaces/dpproxy"
+	ncp "github.com/andrewbytecoder/nmq/interfaces/nmq"
 	"go.uber.org/zap"
 )
 
 type Context struct {
 	log *zap.Logger
-	r   gin.IRouter
+	r   dpproxy.IRouter
 }
 
-func NewContext(ctx nmq.Context) *Context {
+func NewContext(ctx ncp.Context) *Context {
 	return &Context{
 		log: ctx.GetLogger(),
 	}
 }
 
-func (c *Context) SetRouter(r gin.IRouter) {
+func (c *Context) SetRouter(r dpproxy.IRouter) {
 	c.r = r
 }
 
-func (c *Context) GetRouter() gin.IRouter {
+func (c *Context) GetRouter() dpproxy.IRouter {
 	return c.r
 }
 

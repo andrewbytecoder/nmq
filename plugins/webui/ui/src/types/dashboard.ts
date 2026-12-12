@@ -19,6 +19,28 @@ export type ApiOverview = {
   handlers?: ResourceStats
 }
 
+export type StorageOverview = {
+  schema: ResourceStats
+  query: ResourceStats
+  backup: ResourceStats
+  restore: ResourceStats
+}
+
+export type PlatformInstallComponentStatus = {
+  component: string
+  status: 'not_installed' | 'running' | 'succeeded' | 'failed'
+  progress: number
+  overallProgress: number
+  detail: string
+  sessionId?: string
+  updatedAt: number
+}
+
+export type PlatformInstallStatus = {
+  kubernetes: PlatformInstallComponentStatus
+  harbor: PlatformInstallComponentStatus
+}
+
 export type DashboardOverview = {
   http?: ProtocolOverview
   tcp?: ProtocolOverview

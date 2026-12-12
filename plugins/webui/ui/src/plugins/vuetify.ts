@@ -17,6 +17,19 @@ export const vuetify = createVuetify({
           warning: '#e3a008',
         },
       },
+      dark: {
+        dark: true,
+        colors: {
+          background: '#111111',
+          surface: '#202020',
+          primary: '#4a9fd5',
+          secondary: '#16324f',
+          success: '#66bb6a',
+          warning: '#ffa726',
+          error: '#ef5350',
+          info: '#4a9fd5',
+        },
+      },
     },
   },
 })

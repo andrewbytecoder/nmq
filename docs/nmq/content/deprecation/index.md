@@ -1,6 +1,6 @@
 ---
-title: "NCP Deprecation Status"
-description: "NCP 仓库当前可见的废弃信息状态。"
+title: "NMQ Deprecation Status"
+description: "NMQ 仓库当前可见的废弃信息状态。"
 ---
 
 # Deprecation
@@ -17,7 +17,7 @@ description: "NCP 仓库当前可见的废弃信息状态。"
 
 - `interfaces/componet_name.go` 中的 capability 名
 - `internal/config.Config` 中的配置键
-- `manifest/dpproxy/ncp.yaml` 的目录约定
+- `manifest/dpproxy/nmq.yaml` 的目录约定
 - `manifest/dpproxy/packages` 与 `manifest/helm-charts` 的资产结构
 
 ## 推荐做法

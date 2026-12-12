@@ -1,11 +1,11 @@
 ---
-title: "NCP Deployment Workflow"
-description: "NCP 当前仓库里的部署、升级与回滚流程概览。"
+title: "NMQ Deployment Workflow"
+description: "NMQ 当前仓库里的部署、升级与回滚流程概览。"
 ---
 
 # Deployment Workflow
 
-NCP 的部署链路由 `dpcore` 和 `dpproxy` 协同完成。
+NMQ 的部署链路由 `dpcore` 和 `dpproxy` 协同完成。
 
 ## 关键角色
 

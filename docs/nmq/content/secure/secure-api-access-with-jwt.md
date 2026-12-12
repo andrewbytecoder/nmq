@@ -1,11 +1,11 @@
 ---
 title: "Secure API Access with JWT"
-description: "NCP 当前登录、验证码和 JWT 鉴权链路概览。"
+description: "NMQ 当前登录、验证码和 JWT 鉴权链路概览。"
 ---
 
 # Secure Access with JWT
 
-NCP 的私有 API 默认依赖 JWT 中间件保护。
+NMQ 的私有 API 默认依赖 JWT 中间件保护。
 
 ## 当前鉴权链路
 

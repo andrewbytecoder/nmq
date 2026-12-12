@@ -1,11 +1,11 @@
 ---
-title: "NCP Security Baseline"
-description: "基于仓库当前实现整理的 NCP 安全基线。"
+title: "NMQ Security Baseline"
+description: "基于仓库当前实现整理的 NMQ 安全基线。"
 ---
 
 # Security
 
-NCP 当前已经包含若干基础安全能力，但也明显依赖部署时的环境约束。
+NMQ 当前已经包含若干基础安全能力，但也明显依赖部署时的环境约束。
 
 ## 已实现的安全能力
 

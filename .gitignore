@@ -1,0 +1,26 @@
+# Go build and test output
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+/bin/
+/nmq
+
+# Local runtime state
+/log/
+*.log
+.env
+
+# Go workspace and caches
+go.work
+go.work.sum
+.gocache/
+.gotmp/
+
+# Editors and generated documentation caches
+.idea/
+**/__pycache__/
+docs/**/site/

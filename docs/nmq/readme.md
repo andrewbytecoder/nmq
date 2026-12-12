@@ -1,18 +1,18 @@
-# NCP MkDocs
+# NMQ MkDocs
 
-This directory contains the MkDocs site for `ncp`.
+This directory contains the MkDocs site for `nmq`.
 
 ## Local preview
 
 ```bash
-cd docs/ncp
+cd docs/nmq
 mkdocs serve -f mkdocs.yml
 ```
 
 ## Build output
 
 ```bash
-cd docs/ncp
+cd docs/nmq
 mkdocs build -f mkdocs.yml
 ```
 

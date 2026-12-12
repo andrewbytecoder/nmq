@@ -5,7 +5,7 @@ import (
 	"strings"
 )
 
-type NetworkConfig struct {
+type NMQNetworkConfig struct {
 	Webui ServiceConfig `yaml:"webui"`
 }
 
@@ -15,12 +15,12 @@ type ServiceConfig struct {
 	Port    int    `yaml:"port"`
 }
 
-func GetNetworkConfig() *NetworkConfig {
+func GetNetworkConfig() *NMQNetworkConfig {
 	cfg := GetGlobalConfig()
 	return &cfg.Network
 }
 
-func (c *NetworkConfig) GetWebuiConfig() *ServiceConfig {
+func (c *NMQNetworkConfig) GetWebuiConfig() *ServiceConfig {
 	return &c.Webui
 }
 

@@ -3,20 +3,20 @@ package routeinfoprovider
 import (
 	"fmt"
 
-	"github.com/gin-gonic/gin"
+	"github.com/andrewbytecoder/nmq/interfaces/dpproxy"
 )
 
 type RouteInfoProvider struct {
-	r gin.IRouter
+	r dpproxy.IRouter
 }
 
-func New(r gin.IRouter) *RouteInfoProvider {
+func New(r dpproxy.IRouter) *RouteInfoProvider {
 	return &RouteInfoProvider{
 		r: r,
 	}
 }
 
-type RoutesInfo []gin.RouteInfo
+type RoutesInfo []dpproxy.RouteInfo
 
 type IRouteInfoProvider interface {
 	ListRouters() (RoutesInfo, error)
@@ -34,7 +34,6 @@ func (p *RouteInfoProvider) ListRouters() (routes RoutesInfo, err error) {
 		}
 	}()
 
-	//routes = p.r.GetRoutes()
-	//return routes, nil
-	return nil, nil
+	routes = p.r.GetRoutes()
+	return routes, nil
 }

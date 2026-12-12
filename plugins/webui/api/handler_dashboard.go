@@ -1,17 +1,26 @@
 package api
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"html/template"
 	"io/fs"
+	"net"
 	"net/http"
+	"net/http/httputil"
+	"net/url"
 	"path"
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
+	"time"
 
-	"github.com/andrewbytecoder/nmq/internal/config/runtimecfg"
+	dpcore "github.com/andrewbytecoder/nmq/interfaces/dpcore"
+	"github.com/andrewbytecoder/nmq/internal/config"
+	"github.com/andrewbytecoder/nmq/internal/runtimecfg"
+	"github.com/andrewbytecoder/nmq/plugins/webui/certificates"
 	"github.com/andrewbytecoder/nmq/plugins/webui/ctx"
 	"github.com/andrewbytecoder/nmq/plugins/webui/routeinfoprovider"
 	"github.com/andrewbytecoder/nmq/plugins/webui/storage"
@@ -21,26 +30,33 @@ import (
 )
 
 type Config struct {
-	Ctx             *ctx.Context
-	Logger          *zap.Logger
-	DashboardPath   string
-	APIBasePath     string
-	ListenAddr      string
-	StorageProvider storage.SQLiteTableProvider
-	RouteProvider   routeinfoprovider.IRouteInfoProvider
+	Ctx                    *ctx.Context
+	Logger                 *zap.Logger
+	DashboardPath          string
+	APIBasePath            string
+	ListenAddr             string
+	StorageProvider        storage.SQLiteTableProvider
+	RouteProvider          routeinfoprovider.IRouteInfoProvider
+	CertificateProvider    certificates.Provider
+	PlatformStatusProvider dpcore.IPlatformInstallStatusProvider
 }
 
 type Server struct {
-	ctx             *ctx.Context
-	engine          *gin.Engine
-	logger          *zap.Logger
-	dashboardPath   string
-	apiBasePath     string
-	listenAddr      string
-	indexTemplate   *template.Template
-	assets          fs.FS
-	storageProvider storage.SQLiteTableProvider
-	routeProvider   routeinfoprovider.IRouteInfoProvider
+	ctx                    *ctx.Context
+	engine                 *gin.Engine
+	logger                 *zap.Logger
+	dashboardPath          string
+	apiBasePath            string
+	listenAddr             string
+	indexTemplate          *template.Template
+	assets                 fs.FS
+	storageProvider        storage.SQLiteTableProvider
+	routeProvider          routeinfoprovider.IRouteInfoProvider
+	certificateProvider    certificates.Provider
+	platformStatusProvider dpcore.IPlatformInstallStatusProvider
+	serverMu               sync.Mutex
+	httpServer             *http.Server
+	closed                 bool
 }
 
 type indexTemplateData struct {
@@ -77,15 +93,17 @@ func NewServer(cfg Config) (*Server, error) {
 	}
 
 	server := &Server{
-		engine:          gin.New(),
-		logger:          logger,
-		dashboardPath:   normalizePath(cfg.DashboardPath, "/dashboard"),
-		apiBasePath:     normalizePath(cfg.APIBasePath, "/api"),
-		listenAddr:      cfg.ListenAddr,
-		indexTemplate:   indexTemplate,
-		assets:          assets,
-		storageProvider: cfg.StorageProvider,
-		routeProvider:   cfg.RouteProvider,
+		engine:                 gin.New(),
+		logger:                 logger,
+		dashboardPath:          normalizePath(cfg.DashboardPath, "/dashboard"),
+		apiBasePath:            normalizePath(cfg.APIBasePath, "/api"),
+		listenAddr:             cfg.ListenAddr,
+		indexTemplate:          indexTemplate,
+		assets:                 assets,
+		storageProvider:        cfg.StorageProvider,
+		routeProvider:          cfg.RouteProvider,
+		certificateProvider:    cfg.CertificateProvider,
+		platformStatusProvider: cfg.PlatformStatusProvider,
 	}
 
 	server.engine.Use(gin.Recovery())
@@ -101,6 +119,14 @@ func NewServer(cfg Config) (*Server, error) {
 }
 
 func (s *Server) Run(addr string) error {
+	serverErrors, err := s.Start(addr)
+	if err != nil {
+		return err
+	}
+	return <-serverErrors
+}
+
+func (s *Server) Start(addr string) (<-chan error, error) {
 	listenAddr := addr
 	if listenAddr == "" {
 		listenAddr = s.listenAddr
@@ -113,8 +139,51 @@ func (s *Server) Run(addr string) error {
 		Name:    "webui",
 		Address: listenAddr,
 	})
+	listener, err := net.Listen("tcp", listenAddr)
+	if err != nil {
+		return nil, err
+	}
 
-	return s.engine.Run(listenAddr)
+	server := &http.Server{
+		Addr:              listenAddr,
+		Handler:           s.engine,
+		ReadHeaderTimeout: 30 * time.Second,
+		IdleTimeout:       2 * time.Minute,
+	}
+	s.serverMu.Lock()
+	if s.closed {
+		s.serverMu.Unlock()
+		_ = listener.Close()
+		return nil, errors.New("webui server is closed")
+	}
+	s.httpServer = server
+	s.serverMu.Unlock()
+
+	serverErrors := make(chan error, 1)
+	go func() {
+		err := server.Serve(listener)
+		if errors.Is(err, http.ErrServerClosed) {
+			err = nil
+		}
+		serverErrors <- err
+		close(serverErrors)
+	}()
+	return serverErrors, nil
+}
+
+func (s *Server) Shutdown(ctx context.Context) error {
+	s.serverMu.Lock()
+	if s.closed {
+		s.serverMu.Unlock()
+		return nil
+	}
+	s.closed = true
+	server := s.httpServer
+	s.serverMu.Unlock()
+	if server == nil {
+		return nil
+	}
+	return server.Shutdown(ctx)
 }
 
 func (s *Server) registerStaticRoutes() {
@@ -140,6 +209,7 @@ func (s *Server) registerAPIRoutes() {
 
 	api.GET("/rawdata", s.handleRawData)
 	api.GET("/overview", s.handleOverview)
+	api.GET("/platform/install-status", s.handlePlatformInstallStatus)
 	api.GET("/support-dump", s.handleObjectPlaceholder)
 
 	api.GET("/entrypoints", s.handleEntrypoints)
@@ -178,12 +248,76 @@ func (s *Server) registerAPIRoutes() {
 	api.GET("/udp/services", func(c *gin.Context) { s.handleMockCollection(c, mockUDPServices) })
 	api.GET("/udp/services/:serviceID", func(c *gin.Context) { s.handleMockObject(c, "serviceID", mockUDPServices) })
 
-	api.GET("/certificates", func(c *gin.Context) { s.handleMockCollection(c, mockCertificates) })
-	api.GET("/certificates/:certificateID", func(c *gin.Context) { s.handleMockObject(c, "certificateID", mockCertificates) })
+	api.GET("/certificates", s.handleCertificates)
+	api.GET("/certificates/:certificateID", s.handleCertificateDetail)
 
 	api.GET("/version", s.handleVersion)
+	api.GET("/storage/rqlite", s.handleRQLiteConnection)
+	api.Any("/storage/rqlite/proxy/*rqlitePath", s.handleRQLiteProxy)
 	api.GET("/storage/sqlite", s.handleSQLiteTables)
 	api.GET("/storage/sqlite/:tableName", s.handleSQLiteTableDetail)
+}
+
+func (s *Server) handlePlatformInstallStatus(c *gin.Context) {
+	if s.platformStatusProvider == nil {
+		c.JSON(http.StatusServiceUnavailable, gin.H{"error": "platform install status provider is unavailable"})
+		return
+	}
+	status, err := s.platformStatusProvider.GetPlatformInstallStatus()
+	if err != nil {
+		s.logger.Error("load platform install status", zap.Error(err))
+		c.JSON(http.StatusInternalServerError, gin.H{"error": fmt.Sprintf("failed to load platform install status: %v", err)})
+		return
+	}
+	c.JSON(http.StatusOK, status)
+}
+
+func (s *Server) handleRQLiteConnection(c *gin.Context) {
+	database := *config.GetDatabase()
+	addresses := rqliteAddresses(database)
+
+	c.JSON(http.StatusOK, gin.H{
+		"available":   strings.EqualFold(database.Type, "rqlite") && len(addresses) > 0,
+		"addresses":   addresses,
+		"database":    database.Name,
+		"user":        database.User,
+		"consistency": database.Consistency,
+		"timeout":     database.Timeout,
+	})
+}
+
+func (s *Server) handleRQLiteProxy(c *gin.Context) {
+	database := *config.GetDatabase()
+	addresses := rqliteAddresses(database)
+	if !strings.EqualFold(database.Type, "rqlite") || len(addresses) == 0 {
+		c.JSON(http.StatusServiceUnavailable, gin.H{"error": "rqlite is not configured"})
+		return
+	}
+	target, err := url.Parse(addresses[0])
+	if err != nil || (target.Scheme != "http" && target.Scheme != "https") {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "configured rqlite address is invalid"})
+		return
+	}
+
+	c.Request.URL.Path = c.Param("rqlitePath")
+	c.Request.URL.RawPath = ""
+	if database.User != "" {
+		c.Request.SetBasicAuth(database.User, database.Password)
+	}
+	proxy := httputil.NewSingleHostReverseProxy(target)
+	proxy.ErrorHandler = func(writer http.ResponseWriter, _ *http.Request, proxyErr error) {
+		s.logger.Warn("rqlite proxy request failed", zap.String("target", target.Redacted()), zap.Error(proxyErr))
+		http.Error(writer, http.StatusText(http.StatusBadGateway), http.StatusBadGateway)
+	}
+	proxy.ServeHTTP(c.Writer, c.Request)
+}
+
+func rqliteAddresses(database config.DatabaseConfig) []string {
+	addresses := append([]string(nil), database.Addresses...)
+	if len(addresses) == 0 && strings.TrimSpace(database.Host) != "" && database.Port > 0 {
+		addresses = []string{"http://" + net.JoinHostPort(database.Host, strconv.Itoa(database.Port))}
+	}
+	return addresses
 }
 
 func (s *Server) serveIndex(c *gin.Context) {
@@ -449,6 +583,100 @@ func (s *Server) handleRoutesCollection(c *gin.Context, list func() (routeinfopr
 	c.Header("X-Total-Count", strconv.Itoa(len(filtered)))
 	c.Header("X-Total-Pages", strconv.Itoa(totalPages(len(filtered), perPage)))
 	c.JSON(http.StatusOK, pageItems)
+}
+
+func (s *Server) handleCertificates(c *gin.Context) {
+	if s.certificateProvider == nil {
+		c.JSON(http.StatusServiceUnavailable, gin.H{"error": "certificate provider is unavailable"})
+		return
+	}
+	items, err := s.certificateProvider.List()
+	if err != nil {
+		s.logger.Error("load HTTPS certificate", zap.Error(err))
+		c.JSON(http.StatusInternalServerError, gin.H{"error": fmt.Sprintf("failed to load HTTPS certificate: %v", err)})
+		return
+	}
+
+	search := strings.ToLower(strings.TrimSpace(c.Query("search")))
+	status := strings.ToLower(strings.TrimSpace(c.Query("status")))
+	filtered := make([]certificates.Info, 0, len(items))
+	for _, item := range items {
+		if status != "" && strings.ToLower(item.Status) != status {
+			continue
+		}
+		if search != "" && !certificateSearchHit(item, search) {
+			continue
+		}
+		filtered = append(filtered, item)
+	}
+
+	sortBy := strings.ToLower(strings.TrimSpace(c.Query("sortBy")))
+	direction := strings.ToLower(strings.TrimSpace(c.Query("direction")))
+	sort.SliceStable(filtered, func(i, j int) bool {
+		compare := compareCertificates(filtered[i], filtered[j], sortBy)
+		if direction == "desc" {
+			return compare > 0
+		}
+		return compare < 0
+	})
+
+	page := intQuery(c, "page", 1)
+	perPage := intQuery(c, "per_page", 10)
+	pageItems, nextPage := paginate(filtered, page, perPage)
+	c.Header("X-Next-Page", strconv.Itoa(nextPage))
+	c.Header("X-Total-Count", strconv.Itoa(len(filtered)))
+	c.Header("X-Total-Pages", strconv.Itoa(totalPages(len(filtered), perPage)))
+	c.JSON(http.StatusOK, pageItems)
+}
+
+func (s *Server) handleCertificateDetail(c *gin.Context) {
+	if s.certificateProvider == nil {
+		c.JSON(http.StatusServiceUnavailable, gin.H{"error": "certificate provider is unavailable"})
+		return
+	}
+	item, err := s.certificateProvider.Get(strings.TrimSpace(c.Param("certificateID")))
+	if errors.Is(err, certificates.ErrNotFound) {
+		c.JSON(http.StatusNotFound, gin.H{"error": "HTTPS certificate was not found"})
+		return
+	}
+	if err != nil {
+		s.logger.Error("load HTTPS certificate detail", zap.Error(err))
+		c.JSON(http.StatusInternalServerError, gin.H{"error": fmt.Sprintf("failed to load HTTPS certificate: %v", err)})
+		return
+	}
+	c.JSON(http.StatusOK, item)
+}
+
+func certificateSearchHit(item certificates.Info, search string) bool {
+	values := []string{item.Name, item.CommonName, item.Organization, item.IssuerCN, item.IssuerOrg}
+	values = append(values, item.SANs...)
+	for _, value := range values {
+		if strings.Contains(strings.ToLower(value), search) {
+			return true
+		}
+	}
+	return false
+}
+
+func compareCertificates(left, right certificates.Info, sortBy string) int {
+	value := func(item certificates.Info) string {
+		switch sortBy {
+		case "status":
+			return item.Status
+		case "resolver":
+			return item.Resolver
+		case "notafter":
+			return item.NotAfter
+		case "issuercn":
+			return item.IssuerCN
+		default:
+			return item.CommonName
+		}
+	}
+	if compare := strings.Compare(strings.ToLower(value(left)), strings.ToLower(value(right))); compare != 0 {
+		return compare
+	}
+	return strings.Compare(left.Name, right.Name)
 }
 
 func (s *Server) handleCollectionPlaceholder(c *gin.Context) {
@@ -1104,89 +1332,24 @@ var mockUDPServices = []gin.H{
 	},
 }
 
-var mockCertificates = []gin.H{
-	{
-		"name":                 "ncp-local-cert",
-		"commonName":           "ncp.local",
-		"organization":         "NCP Labs",
-		"country":              "CN",
-		"status":               "enabled",
-		"resolver":             "le",
-		"notBefore":            "2026-06-01T00:00:00Z",
-		"notAfter":             "2026-12-01T00:00:00Z",
-		"sans":                 []string{"dashboard.ncp.local", "api.ncp.local"},
-		"issuerCN":             "Let's Encrypt R12",
-		"issuerOrg":            "Let's Encrypt",
-		"issuerCountry":        "US",
-		"version":              "3",
-		"serialNumber":         "04:19:88:AB:22:F0",
-		"keyType":              "RSA",
-		"keySize":              2048,
-		"signatureAlgorithm":   "SHA256-RSA",
-		"certFingerprint":      "4A:8E:91:7B:21:54:AC:62",
-		"publicKeyFingerprint": "A3:0F:65:11:71:C2:8D:40",
-	},
-	{
-		"name":                 "wildcard-services-cert",
-		"commonName":           "*.svc.ncp.local",
-		"organization":         "NCP Platform",
-		"country":              "CN",
-		"status":               "enabled",
-		"resolver":             "vault-pki",
-		"notBefore":            "2026-07-10T00:00:00Z",
-		"notAfter":             "2027-07-10T00:00:00Z",
-		"sans":                 []string{"svc.ncp.local", "*.ops.ncp.local"},
-		"issuerCN":             "NCP Internal PKI",
-		"issuerOrg":            "NCP Platform",
-		"issuerCountry":        "CN",
-		"version":              "3",
-		"serialNumber":         "09:77:AF:0C:42:10",
-		"keyType":              "ECDSA",
-		"keySize":              256,
-		"signatureAlgorithm":   "ECDSA-SHA256",
-		"certFingerprint":      "22:67:EF:0C:8A:10:BB:90",
-		"publicKeyFingerprint": "7A:D0:11:CF:92:31:55:AB",
-	},
-	{
-		"name":                 "legacy-admin-cert",
-		"commonName":           "legacy.local",
-		"organization":         "Legacy Admin Team",
-		"country":              "CN",
-		"status":               "expired",
-		"resolver":             "file",
-		"notBefore":            "2025-01-01T00:00:00Z",
-		"notAfter":             "2026-05-01T00:00:00Z",
-		"sans":                 []string{"admin.legacy.local"},
-		"issuerCN":             "Legacy Internal CA",
-		"issuerOrg":            "Legacy Operations",
-		"issuerCountry":        "CN",
-		"version":              "3",
-		"serialNumber":         "00:00:DE:AD:BE:EF",
-		"keyType":              "RSA",
-		"keySize":              2048,
-		"signatureAlgorithm":   "SHA256-RSA",
-		"certFingerprint":      "DE:AD:BE:EF:11:22:33:44",
-		"publicKeyFingerprint": "10:20:30:40:50:60:70:80",
-	},
-}
-
 var mockRouterHandlers = routeinfoprovider.RoutesInfo{
 	{Method: "GET", Path: "/healthz", Handler: "github.com/gin-gonic/gin.(*Engine).handleHTTPRequest"},
-	{Method: "GET", Path: "/readyz", Handler: "ysp.com/ncp/ncp/plugins/dpproxy/httpapi.Ready"},
-	{Method: "GET", Path: "/dashboard", Handler: "ysp.com/ncp/ncp/plugins/webui/api.(*Server).serveIndex"},
-	{Method: "GET", Path: "/dashboard/*filepath", Handler: "ysp.com/ncp/ncp/plugins/webui/api.(*Server).serveDashboardAsset"},
-	{Method: "GET", Path: "/api/overview", Handler: "ysp.com/ncp/ncp/plugins/webui/api.(*Server).handleOverview"},
-	{Method: "GET", Path: "/api/entrypoints", Handler: "ysp.com/ncp/ncp/plugins/webui/api.(*Server).handleEntrypoints"},
-	{Method: "GET", Path: "/api/handlers/routers", Handler: "ysp.com/ncp/ncp/plugins/webui/api.(*Server).handleHTTPHandlers"},
-	{Method: "GET", Path: "/api/http/routers", Handler: "ysp.com/ncp/ncp/plugins/webui/api.(*Server).handleMockCollection"},
-	{Method: "GET", Path: "/api/http/services", Handler: "ysp.com/ncp/ncp/plugins/webui/api.(*Server).handleMockCollection"},
-	{Method: "GET", Path: "/api/http/middlewares", Handler: "ysp.com/ncp/ncp/plugins/webui/api.(*Server).handleMockCollection"},
-	{Method: "GET", Path: "/api/tcp/routers", Handler: "ysp.com/ncp/ncp/plugins/webui/api.(*Server).handleMockCollection"},
-	{Method: "GET", Path: "/api/tcp/services", Handler: "ysp.com/ncp/ncp/plugins/webui/api.(*Server).handleMockCollection"},
-	{Method: "GET", Path: "/api/tcp/middlewares", Handler: "ysp.com/ncp/ncp/plugins/webui/api.(*Server).handleMockCollection"},
-	{Method: "GET", Path: "/api/udp/routers", Handler: "ysp.com/ncp/ncp/plugins/webui/api.(*Server).handleMockCollection"},
-	{Method: "GET", Path: "/api/udp/services", Handler: "ysp.com/ncp/ncp/plugins/webui/api.(*Server).handleMockCollection"},
-	{Method: "GET", Path: "/api/certificates", Handler: "ysp.com/ncp/ncp/plugins/webui/api.(*Server).handleMockCollection"},
+	{Method: "GET", Path: "/readyz", Handler: "github.com/andrewbytecoder/nmq/plugins/dpproxy/httpapi.Ready"},
+	{Method: "GET", Path: "/dashboard", Handler: "github.com/andrewbytecoder/nmq/plugins/webui/api.(*Server).serveIndex"},
+	{Method: "GET", Path: "/dashboard/*filepath", Handler: "github.com/andrewbytecoder/nmq/plugins/webui/api.(*Server).serveDashboardAsset"},
+	{Method: "GET", Path: "/api/overview", Handler: "github.com/andrewbytecoder/nmq/plugins/webui/api.(*Server).handleOverview"},
+	{Method: "GET", Path: "/api/platform/install-status", Handler: "github.com/andrewbytecoder/nmq/plugins/webui/api.(*Server).handlePlatformInstallStatus"},
+	{Method: "GET", Path: "/api/entrypoints", Handler: "github.com/andrewbytecoder/nmq/plugins/webui/api.(*Server).handleEntrypoints"},
+	{Method: "GET", Path: "/api/handlers/routers", Handler: "github.com/andrewbytecoder/nmq/plugins/webui/api.(*Server).handleHTTPHandlers"},
+	{Method: "GET", Path: "/api/http/routers", Handler: "github.com/andrewbytecoder/nmq/plugins/webui/api.(*Server).handleMockCollection"},
+	{Method: "GET", Path: "/api/http/services", Handler: "github.com/andrewbytecoder/nmq/plugins/webui/api.(*Server).handleMockCollection"},
+	{Method: "GET", Path: "/api/http/middlewares", Handler: "github.com/andrewbytecoder/nmq/plugins/webui/api.(*Server).handleMockCollection"},
+	{Method: "GET", Path: "/api/tcp/routers", Handler: "github.com/andrewbytecoder/nmq/plugins/webui/api.(*Server).handleMockCollection"},
+	{Method: "GET", Path: "/api/tcp/services", Handler: "github.com/andrewbytecoder/nmq/plugins/webui/api.(*Server).handleMockCollection"},
+	{Method: "GET", Path: "/api/tcp/middlewares", Handler: "github.com/andrewbytecoder/nmq/plugins/webui/api.(*Server).handleMockCollection"},
+	{Method: "GET", Path: "/api/udp/routers", Handler: "github.com/andrewbytecoder/nmq/plugins/webui/api.(*Server).handleMockCollection"},
+	{Method: "GET", Path: "/api/udp/services", Handler: "github.com/andrewbytecoder/nmq/plugins/webui/api.(*Server).handleMockCollection"},
+	{Method: "GET", Path: "/api/certificates", Handler: "github.com/andrewbytecoder/nmq/plugins/webui/api.(*Server).handleCertificates"},
 }
 
 func intQuery(c *gin.Context, key string, fallback int) int {

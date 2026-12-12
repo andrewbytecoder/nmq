@@ -13,9 +13,11 @@ import HttpRouterDetailPage from '../pages/http/HttpRouterDetailPage.vue'
 import HttpRoutersPage from '../pages/http/HttpRoutersPage.vue'
 import HttpServiceDetailPage from '../pages/http/HttpServiceDetailPage.vue'
 import HttpServicesPage from '../pages/http/HttpServicesPage.vue'
-import HubDemoPage from '../pages/hub-demo/HubDemoPage.vue'
-import SqliteTableDetailPage from '../pages/storage/SqliteTableDetailPage.vue'
-import SqliteTablesPage from '../pages/storage/SqliteTablesPage.vue'
+import RqliteBackupPage from '../pages/storage/RqliteBackupPage.vue'
+import RqliteHomePage from '../pages/storage/RqliteHomePage.vue'
+import RqliteQueryPage from '../pages/storage/RqliteQueryPage.vue'
+import RqliteRestorePage from '../pages/storage/RqliteRestorePage.vue'
+import RqliteSchemaPage from '../pages/storage/RqliteSchemaPage.vue'
 import TcpMiddlewareDetailPage from '../pages/tcp/TcpMiddlewareDetailPage.vue'
 import TcpMiddlewaresPage from '../pages/tcp/TcpMiddlewaresPage.vue'
 import TcpRouterDetailPage from '../pages/tcp/TcpRouterDetailPage.vue'
@@ -175,18 +177,6 @@ export const router = createRouter({
       },
     },
     {
-      path: '/hub-dashboard',
-      redirect: '/hub-dashboard/dashboard',
-    },
-    {
-      path: '/hub-dashboard/:pathMatch(.*)*',
-      name: 'hub-dashboard',
-      component: HubDemoPage,
-      meta: {
-        title: 'Hub Demo',
-      },
-    },
-    {
       path: '/tcp/routers',
       name: 'tcp-routers',
       component: TcpRoutersPage,
@@ -276,19 +266,41 @@ export const router = createRouter({
     },
     {
       path: '/storage/sqlite',
-      name: 'storage-sqlite',
-      component: SqliteTablesPage,
-      meta: {
-        title: 'SQLite Tables',
-      },
+      redirect: '/storage/rqlite/home',
     },
     {
-      path: '/storage/sqlite/:tableName',
-      name: 'storage-sqlite-detail',
-      component: SqliteTableDetailPage,
-      meta: {
-        title: 'SQLite Table Detail',
-      },
+      path: '/storage/rqlite',
+      redirect: '/storage/rqlite/home',
+    },
+    {
+      path: '/storage/rqlite/home',
+      name: 'storage-rqlite-home',
+      component: RqliteHomePage,
+      meta: { title: 'rqlite Home' },
+    },
+    {
+      path: '/storage/rqlite/schema',
+      name: 'storage-rqlite-schema',
+      component: RqliteSchemaPage,
+      meta: { title: 'rqlite Schema' },
+    },
+    {
+      path: '/storage/rqlite/query',
+      name: 'storage-rqlite-query',
+      component: RqliteQueryPage,
+      meta: { title: 'rqlite Query' },
+    },
+    {
+      path: '/storage/rqlite/backup',
+      name: 'storage-rqlite-backup',
+      component: RqliteBackupPage,
+      meta: { title: 'rqlite Backup' },
+    },
+    {
+      path: '/storage/rqlite/restore',
+      name: 'storage-rqlite-restore',
+      component: RqliteRestorePage,
+      meta: { title: 'rqlite Restore' },
     },
     ...genericCollectionRoutes,
     ...detailRoutes.filter(

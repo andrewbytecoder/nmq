@@ -1,11 +1,11 @@
 ---
-title: "Expose NCP Services"
-description: "NCP 当前有哪些对外可访问入口，以及它们各自承担什么职责。"
+title: "Expose NMQ Services"
+description: "NMQ 当前有哪些对外可访问入口，以及它们各自承担什么职责。"
 ---
 
 # Expose
 
-NCP 默认同时暴露三类入口：HTTP API、HTTPS API 和独立 WebUI。
+NMQ 默认同时暴露三类入口：HTTP API、HTTPS API 和独立 WebUI。
 
 ## 入口一览
 
@@ -45,4 +45,4 @@ NCP 默认同时暴露三类入口：HTTP API、HTTPS API 和独立 WebUI。
 - `GET /api/handlers/routers`
 - `GET /api/storage/sqlite`
 
-因此，NCP 暴露的不只是后端 API，也包含一个适合运维与排障的轻量控制台。
+因此，NMQ 暴露的不只是后端 API，也包含一个适合运维与排障的轻量控制台。

@@ -6,15 +6,19 @@ import (
 	"strings"
 
 	"github.com/andrewbytecoder/nmq/interfaces"
-	"github.com/andrewbytecoder/nmq/interfaces/nmq"
+	"github.com/andrewbytecoder/nmq/interfaces/dpcore/model"
+	ncp "github.com/andrewbytecoder/nmq/interfaces/nmq"
+	"github.com/andrewbytecoder/nmq/internal/config"
+	dpcorestorage "github.com/andrewbytecoder/nmq/plugins/storages/repository"
 	"go.uber.org/zap"
+	"gorm.io/gorm/schema"
 )
 
 var ErrSQLiteTableNotFound = errors.New("sqlite table not found")
 
 type SqliteTableProvider struct {
-	ctx nmq.Context
-	log *zap.Logger
+	services ncp.ServiceResolver
+	log      *zap.Logger
 }
 
 type managedTableQuery struct {
@@ -51,14 +55,14 @@ type sqliteTableReader interface {
 	ReadSQLiteTable(tableName string, page int, perPage int) ([]string, []map[string]any, int64, error)
 }
 
-func NewSQLiteTableProvider(ctx nmq.Context, log *zap.Logger) *SqliteTableProvider {
+func NewSQLiteTableProvider(services ncp.ServiceResolver, log *zap.Logger) *SqliteTableProvider {
 	if log == nil {
 		log = zap.NewNop()
 	}
 
 	return &SqliteTableProvider{
-		ctx: ctx,
-		log: log,
+		services: services,
+		log:      log,
 	}
 }
 
@@ -96,20 +100,20 @@ func (p *SqliteTableProvider) GetSQLiteTable(name string, page int, perPage int)
 		return SQLiteTableDetail{}, err
 	}
 
-	reader, ok := p.ctx.GetInterface(interfaces.WebComponentName).(sqliteTableReader)
-	if !ok {
-		return SQLiteTableDetail{}, errors.New("dp storage is unavailable")
+	reader, err := ncp.Require[sqliteTableReader](p.services, interfaces.DpStorageName)
+	if err != nil {
+		return SQLiteTableDetail{}, err
 	}
 
 	columns, rows, rowCount, err := reader.ReadSQLiteTable(tableName, page, perPage)
 	if err != nil {
-		//if errors.Is(err, dpcorestorage.ErrSQLiteTableNotFound) {
-		//	columns = expectedColumns
-		//	rows = []map[string]any{}
-		//	rowCount = 0
-		//} else {
-		//	return SQLiteTableDetail{}, err
-		//}
+		if errors.Is(err, dpcorestorage.ErrSQLiteTableNotFound) {
+			columns = expectedColumns
+			rows = []map[string]any{}
+			rowCount = 0
+		} else {
+			return SQLiteTableDetail{}, err
+		}
 	}
 
 	if len(columns) == 0 {
@@ -129,188 +133,196 @@ func (p *SqliteTableProvider) GetSQLiteTable(name string, page int, perPage int)
 }
 
 func (p *SqliteTableProvider) managedTableQueries() ([]managedTableQuery, error) {
-	//idcInfoMng, ok := p.ctx.GetInterface(interfaces.DpIdcInfoStorageName).(model.IIdcInfoMng)
-	//if !ok {
-	//	return nil, errors.New("dp idc info storage is unavailable")
-	//}
-	//
-	//productInfoMng, ok := p.ctx.GetInterface(interfaces.DPProductInfoName).(model.IProductRepository)
-	//if !ok {
-	//	return nil, errors.New("dp product info storage is unavailable")
-	//}
-	//
-	//deployInfoMng, ok := p.ctx.GetInterface(interfaces.DpDeployInfoStorageName).(model.DeployRepository)
-	//if !ok {
-	//	return nil, errors.New("dp deploy info storage is unavailable")
-	//}
-	//
-	//certInfoMng, ok := p.ctx.GetInterface(interfaces.DpCertInfoStorageName).(model.ICerInfoMng)
-	//if !ok {
-	//	return nil, errors.New("dp cert info storage is unavailable")
-	//}
-	//
-	//topoInfoMng, ok := p.ctx.GetInterface(interfaces.DpTopoInfoStorageName).(model.ITopoInfoMng)
-	//if !ok {
-	//	return nil, errors.New("dp topo info storage is unavailable")
-	//}
-	//
-	//operateLogMng, ok := p.ctx.GetInterface(interfaces.DpOperateLogStorageName).(model.IOperateLogMng)
-	//if !ok {
-	//	return nil, errors.New("dp operate log storage is unavailable")
-	//}
-	//
-	//serviceGroupMng, ok := p.ctx.GetInterface(interfaces.DpServiceGroupMngStorageName).(model.IServiceGroupMng)
-	//if !ok {
-	//	return nil, errors.New("dp service group storage is unavailable")
-	//}
-	//
-	//configRepo, ok := p.ctx.GetInterface(interfaces.DpConfigDataStorageName).(model.ConfigRepository)
-	//if !ok {
-	//	return nil, errors.New("dp config data storage is unavailable")
-	//}
-	//
-	//var optRepo model.OptInfoRepository
-	//if repo, ok := p.ctx.GetInterface(interfaces.DpOperateLogStorageName).(model.OptInfoRepository); ok {
-	//	optRepo = repo
-	//}
-	//
-	//queries := []managedTableQuery{
-	//	{
-	//		sample:  model.IdcInfo{},
-	//		typeTag: "managed",
-	//		countFn: func() (int64, error) {
-	//			items, err := idcInfoMng.GetIdcInfo()
-	//			return int64(len(items)), err
-	//		},
-	//	},
-	//	{
-	//		sample:  model.ProductInfo{},
-	//		typeTag: "managed",
-	//		countFn: func() (int64, error) {
-	//			items, err := productInfoMng.GetAllProductInfo()
-	//			return int64(len(items)), err
-	//		},
-	//	},
-	//	{
-	//		sample:  model.ProductVersionInfo{},
-	//		typeTag: "managed",
-	//		countFn: func() (int64, error) {
-	//			items, err := productInfoMng.GetAllProductVersion()
-	//			return int64(len(items)), err
-	//		},
-	//	},
-	//	{
-	//		sample:  model.ProductPkgInfo{},
-	//		typeTag: "managed",
-	//		countFn: func() (int64, error) {
-	//			items, err := productInfoMng.GetAllProductPkgInfo()
-	//			return int64(len(items)), err
-	//		},
-	//	},
-	//	{
-	//		sample:  model.DeployIpInfo{},
-	//		typeTag: "managed",
-	//		countFn: func() (int64, error) {
-	//			items, err := deployInfoMng.GetAllDeployIpInfo()
-	//			return int64(len(items)), err
-	//		},
-	//	},
-	//	{
-	//		sample:  model.DeployPort{},
-	//		typeTag: "managed",
-	//		countFn: func() (int64, error) {
-	//			items, err := deployInfoMng.GetAllDeployPort()
-	//			return int64(len(items)), err
-	//		},
-	//	},
-	//	{
-	//		sample:  model.DeployMicroPort{},
-	//		typeTag: "managed",
-	//		countFn: func() (int64, error) {
-	//			items, err := deployInfoMng.GetAllDeployMicroPort()
-	//			return int64(len(items)), err
-	//		},
-	//	},
-	//	{
-	//		sample:  model.DeployFileInfo{},
-	//		typeTag: "managed",
-	//		countFn: func() (int64, error) {
-	//			items, err := deployInfoMng.GetAllDeployFileInfo()
-	//			return int64(len(items)), err
-	//		},
-	//	},
-	//	{
-	//		sample:  model.CertInfo{},
-	//		typeTag: "managed",
-	//		countFn: func() (int64, error) {
-	//			items, err := certInfoMng.GetAllCertInfo()
-	//			return int64(len(items)), err
-	//		},
-	//	},
-	//	{
-	//		sample:  model.TopoInfo{},
-	//		typeTag: "managed",
-	//		countFn: func() (int64, error) {
-	//			items, err := topoInfoMng.GetAllTopoInfo()
-	//			return int64(len(items)), err
-	//		},
-	//	},
-	//	{
-	//		sample:  model.OperateLog{},
-	//		typeTag: "managed",
-	//		countFn: func() (int64, error) {
-	//			_, total, err := operateLogMng.FindAll(model.NewPageable().SetPage(0).SetSize(1))
-	//			return total, err
-	//		},
-	//	},
-	//	{
-	//		sample:  model.ServiceGroupMng{},
-	//		typeTag: "managed",
-	//		countFn: func() (int64, error) {
-	//			items, err := serviceGroupMng.GetAllServiceGroupMng()
-	//			return int64(len(items)), err
-	//		},
-	//	},
-	//	{
-	//		sample:  model.ServiceGroupInfo{},
-	//		typeTag: "managed",
-	//		countFn: func() (int64, error) {
-	//			items, err := serviceGroupMng.GetAllServiceGroupInfo()
-	//			return int64(len(items)), err
-	//		},
-	//	},
-	//	{
-	//		sample:  model.ConfigDataInfo{},
-	//		typeTag: "managed",
-	//		countFn: func() (int64, error) {
-	//			items, err := configRepo.GetAllConfigDataInfo()
-	//			return int64(len(items)), err
-	//		},
-	//	},
-	//	{
-	//		sample:  model.ConfigRegInfo{},
-	//		typeTag: "managed",
-	//		countFn: func() (int64, error) {
-	//			items, err := configRepo.GetAllConfigRegInfo()
-	//			return int64(len(items)), err
-	//		},
-	//	},
-	//}
-	//
-	//if optRepo != nil {
-	//	queries = append(queries, managedTableQuery{
-	//		sample:  model.SystemParam{},
-	//		typeTag: "managed",
-	//		countFn: func() (int64, error) {
-	//			items, err := optRepo.GetAllSystemParam()
-	//			return int64(len(items)), err
-	//		},
-	//	})
-	//}
+	idcInfoMng, err := ncp.Require[model.IIdcInfoMng](p.services, interfaces.DpIdcInfoStorageName)
+	if err != nil {
+		return nil, err
+	}
 
-	//return queries, nil
+	productInfoMng, err := ncp.Require[model.IProductRepository](p.services, interfaces.DPProductInfoName)
+	if err != nil {
+		return nil, err
+	}
 
-	return nil, nil
+	deployInfoMng, err := ncp.Require[model.DeployRepository](p.services, interfaces.DpDeployInfoStorageName)
+	if err != nil {
+		return nil, err
+	}
+
+	certInfoMng, err := ncp.Require[model.ICerInfoMng](p.services, interfaces.DpCertInfoStorageName)
+	if err != nil {
+		return nil, err
+	}
+
+	topoInfoMng, err := ncp.Require[model.ITopoInfoMng](p.services, interfaces.DpTopoInfoStorageName)
+	if err != nil {
+		return nil, err
+	}
+
+	operateLogMng, err := ncp.Require[model.IOperateLogMng](p.services, interfaces.DpOperateLogStorageName)
+	if err != nil {
+		return nil, err
+	}
+
+	serviceGroupMng, err := ncp.Require[model.IServiceGroupMng](p.services, interfaces.DpServiceGroupMngStorageName)
+	if err != nil {
+		return nil, err
+	}
+
+	configRepo, err := ncp.Require[model.ConfigRepository](p.services, interfaces.DpConfigDataStorageName)
+	if err != nil {
+		return nil, err
+	}
+
+	var optRepo model.OptInfoRepository
+	if service, ok := p.services.Resolve(interfaces.DpOperateLogStorageName); ok {
+		optRepo, _ = service.(model.OptInfoRepository)
+	}
+
+	queries := []managedTableQuery{
+		{
+			sample:  model.IdcInfo{},
+			typeTag: "managed",
+			countFn: func() (int64, error) {
+				items, err := idcInfoMng.GetIdcInfo()
+				return int64(len(items)), err
+			},
+		},
+		{
+			sample:  model.ProductInfo{},
+			typeTag: "managed",
+			countFn: func() (int64, error) {
+				items, err := productInfoMng.GetAllProductInfo()
+				return int64(len(items)), err
+			},
+		},
+		{
+			sample:  model.ProductVersionInfo{},
+			typeTag: "managed",
+			countFn: func() (int64, error) {
+				items, err := productInfoMng.GetAllProductVersion()
+				return int64(len(items)), err
+			},
+		},
+		{
+			sample:  model.ProductPkgInfo{},
+			typeTag: "managed",
+			countFn: func() (int64, error) {
+				items, err := productInfoMng.GetAllProductPkgInfo()
+				return int64(len(items)), err
+			},
+		},
+		{
+			sample:  model.DeployIpInfo{},
+			typeTag: "managed",
+			countFn: func() (int64, error) {
+				items, err := deployInfoMng.GetAllDeployIpInfo()
+				return int64(len(items)), err
+			},
+		},
+		{
+			sample:  model.DeployPort{},
+			typeTag: "managed",
+			countFn: func() (int64, error) {
+				items, err := deployInfoMng.GetAllDeployPort()
+				return int64(len(items)), err
+			},
+		},
+		{
+			sample:  model.DeployMicroPort{},
+			typeTag: "managed",
+			countFn: func() (int64, error) {
+				items, err := deployInfoMng.GetAllDeployMicroPort()
+				return int64(len(items)), err
+			},
+		},
+		{
+			sample:  model.DeployFileInfo{},
+			typeTag: "managed",
+			countFn: func() (int64, error) {
+				items, err := deployInfoMng.GetAllDeployFileInfo()
+				return int64(len(items)), err
+			},
+		},
+		{
+			sample:  model.CertInfo{},
+			typeTag: "managed",
+			countFn: func() (int64, error) {
+				items, err := certInfoMng.GetAllCertInfo()
+				return int64(len(items)), err
+			},
+		},
+		{
+			sample:  model.TopoInfo{},
+			typeTag: "managed",
+			countFn: func() (int64, error) {
+				items, err := topoInfoMng.GetAllTopoInfo()
+				return int64(len(items)), err
+			},
+		},
+		{
+			sample:  model.OperateLog{},
+			typeTag: "managed",
+			countFn: func() (int64, error) {
+				_, total, err := operateLogMng.FindAll(model.NewPageable().SetPage(0).SetSize(1))
+				return total, err
+			},
+		},
+		{
+			sample:  model.ServiceGroupMng{},
+			typeTag: "managed",
+			countFn: func() (int64, error) {
+				items, err := serviceGroupMng.GetAllServiceGroupMng()
+				return int64(len(items)), err
+			},
+		},
+		{
+			sample:  model.ServiceGroupInfo{},
+			typeTag: "managed",
+			countFn: func() (int64, error) {
+				items, err := serviceGroupMng.GetAllServiceGroupInfo()
+				return int64(len(items)), err
+			},
+		},
+		{
+			sample:  model.ConfigDataInfo{},
+			typeTag: "managed",
+			countFn: func() (int64, error) {
+				items, err := configRepo.GetAllConfigDataInfo()
+				return int64(len(items)), err
+			},
+		},
+		{
+			sample:  model.ConfigRegInfo{},
+			typeTag: "managed",
+			countFn: func() (int64, error) {
+				items, err := configRepo.GetAllConfigRegInfo()
+				return int64(len(items)), err
+			},
+		},
+	}
+
+	if optRepo != nil {
+		queries = append(queries, managedTableQuery{
+			sample:  model.SystemParam{},
+			typeTag: "managed",
+			countFn: func() (int64, error) {
+				items, err := optRepo.GetAllSystemParam()
+				return int64(len(items)), err
+			},
+		})
+	}
+	if pkgRepo, err := ncp.Require[model.IPkgFileInfoMng](p.services, interfaces.DpPkgFileInfoStorageName); err == nil {
+		queries = append(queries, managedTableQuery{
+			sample:  model.PkgFileInfo{},
+			typeTag: "managed",
+			countFn: func() (int64, error) {
+				items, err := pkgRepo.GetAllPkgFileInfo()
+				return int64(len(items)), err
+			},
+		})
+	}
+
+	return queries, nil
 }
 
 func buildManagedTableSummary(query managedTableQuery) (SQLiteTableSummary, error) {
@@ -363,7 +375,7 @@ func inspectModelDefinition(sample any) (string, int, []string, error) {
 
 func inspectModelSchema(sample any) (string, []string, []string, error) {
 	type tableNamer interface {
-		TableName() string
+		TableName(model.Namer) string
 	}
 
 	namer, ok := sample.(tableNamer)
@@ -381,7 +393,12 @@ func inspectModelSchema(sample any) (string, []string, []string, error) {
 		}
 	}
 
-	return namer.TableName(), columns, primaryKeys, nil
+	tablePrefix, err := config.GetDatabase().EffectiveTablePrefix()
+	if err != nil {
+		return "", nil, nil, err
+	}
+	namingStrategy := schema.NamingStrategy{TablePrefix: tablePrefix, SingularTable: true}
+	return namer.TableName(namingStrategy), columns, primaryKeys, nil
 }
 
 type modelField struct {

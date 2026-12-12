@@ -1,11 +1,11 @@
 ---
-title: "NCP Governance"
-description: "从仓库现状整理出的 NCP 工程治理约定。"
+title: "NMQ Governance"
+description: "从仓库现状整理出的 NMQ 工程治理约定。"
 ---
 
 # Govern
 
-NCP 当前仓库没有独立的治理制度文档，但从代码布局和概要设计可以提炼出一套非常明确的工程边界。
+NMQ 当前仓库没有独立的治理制度文档，但从代码布局和概要设计可以提炼出一套非常明确的工程边界。
 
 ## 当前治理重心
 
@@ -22,7 +22,7 @@ NCP 当前仓库没有独立的治理制度文档，但从代码布局和概要�
 
 ### 2. 工作目录是第一等公民
 
-NCP 的配置、证书、SQLite、包目录、kube config 都依赖工作目录解析，所以任何部署方案都应先固定目录契约。
+NMQ 的配置、证书、SQLite、包目录、kube config 都依赖工作目录解析，所以任何部署方案都应先固定目录契约。
 
 ### 3. 部署资产要和运行时一起演进
 
@@ -30,8 +30,8 @@ NCP 的配置、证书、SQLite、包目录、kube config 都依赖工作目录�
 
 - `manifest/helm-charts`
 - `manifest/dpproxy/packages`
-- `manifest/dpproxy/ncp.yaml`
+- `manifest/dpproxy/nmq.yaml`
 
 ### 4. 观测不是事后补丁
 
-`plugins/ncp` 启动时就注册 metrics registry，`dpproxy` 路由默认挂观测中间件，说明仓库已经把可观测性视为基础能力。
+`plugins/nmq` 启动时就注册 metrics registry，`dpproxy` 路由默认挂观测中间件，说明仓库已经把可观测性视为基础能力。

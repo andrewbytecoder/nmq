@@ -25,6 +25,7 @@ func TestRegistryGinMiddlewareAndHandler(t *testing.T) {
 		HeaderLabels:           map[string]string{"tenant": "X-Tenant"},
 		RegisterGoMetrics:      false,
 		RegisterProcessMetrics: false,
+		RegisterServerMetrics:  true,
 	})
 
 	engine := gin.New()
@@ -77,6 +78,7 @@ func TestRegistryDeletesStaleSeriesAfterScrape(t *testing.T) {
 		Prefix:                 "cleanup",
 		RegisterGoMetrics:      false,
 		RegisterProcessMetrics: false,
+		RegisterServerMetrics:  true,
 	})
 
 	registry.UpdateResources(ResourceSnapshot{

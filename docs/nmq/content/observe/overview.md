@@ -1,27 +1,21 @@
 ---
-title: "Observe NCP"
-description: "NCP 已内置的日志、指标和 profiling 能力概览。"
+title: 可观测性
 ---
 
-# Observe
+# 可观测性
 
-NCP 当前的可观测性集中在两块：统一日志和内置 Prometheus 指标。
+NMQ 的诊断能力由应用框架统一启动：
 
-## 已有能力
+- Zap 滚动日志；
+- Prometheus registry 与 Go/process 指标；
+- gops 进程诊断；
+- Pyroscope 持续性能剖析。
 
-- 启动日志、错误日志、组件日志
-- Gin 请求指标
-- Backend 请求、重试、健康状态指标
-- `/metrics` 与 `/dp/api/v1/metrics`
-- pprof profiling 路由
+gops 可通过 `NMQ_GOPS_ENABLE=true` 启用；Windows 开发环境默认启用。Pyroscope 使用：
 
-## 实现位置
+```bash
+NMQ_PYROSCOPE_ENABLE=true
+NMQ_PYROSCOPE_SERVER_ADDRESS=http://pyroscope:4040
+```
 
-- 日志：`cmd/ncp/ncp.go`, `pkg/utils`
-- 指标：`internal/metrics`
-- 指标挂载：`plugins/ncp/ncp.go`, `plugins/dpproxy/httpapi/routers.go`
-- profiling：`plugins/dpproxy/httpapi/routers.go`
-
-## 为什么这很重要
-
-NCP 同时承担 API 入口、部署流程和存储管理。任何一个环节的阻塞都会影响控制面，所以最基础的日志与指标已经被做成平台默认能力，而不是某个业务组件的可选项。
+旧的 `DP_GOPROF_ENABLE`、`DP_PYROSCOPE_ENABLE` 和 `DP_PYROSCOPE_SERVER_ADDRESS` 暂时保留兼容。

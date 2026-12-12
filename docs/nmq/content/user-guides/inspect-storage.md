@@ -1,6 +1,6 @@
 ---
 title: "Inspect SQLite via WebUI"
-description: "使用 NCP 自带 WebUI 查看 SQLite 表结构和数据。"
+description: "使用 NMQ 自带 WebUI 查看 SQLite 表结构和数据。"
 ---
 
 # Inspect SQLite via WebUI

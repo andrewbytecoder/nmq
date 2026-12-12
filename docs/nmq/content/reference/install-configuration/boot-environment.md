@@ -1,17 +1,17 @@
 ---
-title: "NCP Boot Environment"
-description: "NCP 启动前需要准备的目录、文件和外部依赖。"
+title: "NMQ Boot Environment"
+description: "NMQ 启动前需要准备的目录、文件和外部依赖。"
 ---
 
 # Boot Environment
 
-NCP 要成功启动，最重要的是工作目录必须完整。
+NMQ 要成功启动，最重要的是工作目录必须完整。
 
 ## 最小工作目录
 
 ```text
 <work.dir>
-├── ncp.yaml
+├── nmq.yaml
 ├── certs/
 │   ├── server.crt
 │   └── server.key
@@ -40,7 +40,7 @@ NCP 要成功启动，最重要的是工作目录必须完整。
 
 仓库中最适合做启动模板的是：
 
-- `manifest/dpproxy/ncp.yaml`
+- `manifest/dpproxy/nmq.yaml`
 - `manifest/dpproxy/certs/`
 - `manifest/dpproxy/kube-config/`
 - `manifest/dpproxy/data/`

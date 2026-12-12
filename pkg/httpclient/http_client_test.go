@@ -38,6 +38,9 @@ func TestNewHttpClient(t *testing.T) {
 	if !tr.TLSClientConfig.InsecureSkipVerify {
 		t.Error("InsecureSkipVerify should be true")
 	}
+	if tr.IdleConnTimeout != 90*time.Second || tr.MaxIdleConns != 100 || tr.MaxIdleConnsPerHost != 20 {
+		t.Fatalf("unexpected idle transport limits: max=%d perHost=%d timeout=%s", tr.MaxIdleConns, tr.MaxIdleConnsPerHost, tr.IdleConnTimeout)
+	}
 }
 
 func TestHttpClient_Send_Success(t *testing.T) {
@@ -56,7 +59,7 @@ func TestHttpClient_Send_Success(t *testing.T) {
 		t.Fatalf("Failed to create request: %v", err)
 	}
 
-	body, err := client.Send(req, 5*time.Second)
+	_, body, err := client.Send(req, 5*time.Second)
 	if err != nil {
 		t.Fatalf("Send failed: %v", err)
 	}
@@ -82,7 +85,7 @@ func TestHttpClient_Send_403_AuthenticationFailed(t *testing.T) {
 		t.Fatalf("Failed to create request: %v", err)
 	}
 
-	_, err = client.Send(req, 5*time.Second)
+	_, _, err = client.Send(req, 5*time.Second)
 	if err == nil {
 		t.Fatal("Expected authentication error, got nil")
 	}
@@ -110,9 +113,9 @@ func TestHttpClient_Send_NetworkError(t *testing.T) {
 		t.Fatalf("Failed to create request: %v", err)
 	}
 
-	_, err = client.Send(req, 1*time.Second)
+	_, _, err = client.Send(req, 1*time.Second)
 	if err == nil {
-		t.Fatal("Expected api error, got nil")
+		t.Fatal("Expected network error, got nil")
 	}
 }
 
@@ -133,7 +136,7 @@ func TestHttpClient_Send_Timeout(t *testing.T) {
 	}
 
 	// 设置很短的超时
-	_, err = client.Send(req, 100*time.Millisecond)
+	_, _, err = client.Send(req, 100*time.Millisecond)
 	if err == nil {
 		t.Fatal("Expected timeout error, got nil")
 	}

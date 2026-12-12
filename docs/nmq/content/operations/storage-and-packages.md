@@ -1,11 +1,11 @@
 ---
-title: "NCP Storage and Packages"
-description: "NCP 的 SQLite、产品包目录和部署资产目录。"
+title: "NMQ Storage and Packages"
+description: "NMQ 的 SQLite、产品包目录和部署资产目录。"
 ---
 
 # Storage & Packages
 
-NCP 的状态和部署资产并不都在数据库里。当前仓库同时依赖 SQLite 和文件目录。
+NMQ 的状态和部署资产并不都在数据库里。当前仓库同时依赖 SQLite 和文件目录。
 
 ## SQLite
 
@@ -45,7 +45,7 @@ NCP 的状态和部署资产并不都在数据库里。当前仓库同时依赖 
 
 - `manifest/dpproxy/packages`: 产品包
 - `manifest/helm-charts`: 平台级 chart
-- `manifest/ncp`: 环境样例配置
+- `manifest/nmq`: 环境样例配置
 
 ## WebUI 支持
 

@@ -19,7 +19,7 @@ import (
 	"github.com/andrewbytecoder/nmq/plugins/proxy/server/cookie"
 	"github.com/andrewbytecoder/nmq/plugins/proxy/server/provider"
 	"github.com/andrewbytecoder/nmq/plugins/proxy/server/recursion"
-	"github.com/andrewbytecoder/nmq/plugins/proxy/server/service/loadbalancer/wrr"
+	"github.com/andrewbytecoder/nmq/plugins/proxy/server/service/loadbalancer/hrw"
 	"github.com/containous/alice"
 	"go.uber.org/zap"
 )
@@ -126,15 +126,28 @@ func (m *Manager) BuildHTTP(rootCtx context.Context, serviceName string) (http.H
 	var lb http.Handler
 	switch {
 	case conf.LoadBalancer != nil:
-		var err error
-		lb, err = m.g
+		lb, errRecursion = m.getLoadBalancerServiceHandler(ctx, serviceName, conf)
+	default:
+		errRecursion = fmt.Errorf("service %q uses an unsupported type", serviceName)
+	}
+	if errRecursion != nil {
+		conf.AddError(errRecursion, true)
+		return nil, errRecursion
 	}
 
+	if len(conf.Middlewares) > 0 && m.middlewareChainBuilder != nil {
+		lb = m.middlewareChainBuilder.BuildMiddlewareChain(ctx, conf.Middlewares).Then(lb)
+	}
+	m.services[serviceName] = lb
+	return lb, nil
 }
 
 func (m *Manager) getLoadBalancerServiceHandler(ctx context.Context, serviceName string, info *runtimecfg.ServiceInfo) (http.Handler, error) {
 	service := info.LoadBalancer
 
+	if m.log == nil {
+		m.log = zap.NewNop()
+	}
 	m.log.Info("creating load balancer service", zap.Any("service", service))
 
 	// should we keep this config value as Go is now handling stream response correctly
@@ -161,10 +174,29 @@ func (m *Manager) getLoadBalancerServiceHandler(ctx context.Context, serviceName
 	switch service.Strategy {
 	// Here we are handling the empty value comply with providers that are not applying defaults(e.g. REST provider
 	// todo: remove this empty check when all providers apply defaults values
-	case dynamic.BalancerStrategyWRR, "":
-		lb = wrr.New
+	case dynamic.BalancerStrategyWRR, dynamic.BalancerStrategyHRW,
+		dynamic.BalancerStrategyP2C, dynamic.BalancerStrategyLeastTime, "":
+		lb = hrw.New(m.log, service.HealthCheck != nil, service.NginxUpstreamHashBy)
+	default:
+		return nil, fmt.Errorf("unsupported load-balancer strategy %q", service.Strategy)
 	}
 
+	for _, server := range shuffle(service.Servers, m.rand) {
+		target, err := url.Parse(server.URL)
+		if err != nil {
+			return nil, fmt.Errorf("parse server URL %q: %w", server.URL, err)
+		}
+		if target.Scheme == "" || target.Host == "" {
+			return nil, fmt.Errorf("server URL %q must include scheme and host", server.URL)
+		}
+		handler, err := m.proxyBuilder.Build(service.ServersTransport, target, passHostHeader, server.PreservePath, flushInternal)
+		if err != nil {
+			return nil, fmt.Errorf("build proxy for %q: %w", server.URL, err)
+		}
+		lb.AddServer(server.URL, handler, server)
+	}
+
+	return lb, nil
 }
 
 type serverBalancer interface {

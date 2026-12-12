@@ -1,7 +1,15 @@
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 
 import { fetchJSON } from '../lib/api'
-import type { DashboardOverview, EntryPointInfo, ProtocolOverview, ResourceStats } from '../types/dashboard'
+import { loadRqliteStorageOverview } from '../lib/rqliteMetrics'
+import type {
+  DashboardOverview,
+  EntryPointInfo,
+  ProtocolOverview,
+  PlatformInstallStatus,
+  ResourceStats,
+  StorageOverview,
+} from '../types/dashboard'
 
 const statKeys = ['routers', 'services', 'middlewares'] as const
 
@@ -24,29 +32,50 @@ export function useDashboardOverview() {
   const error = ref<string | null>(null)
   const entrypoints = ref<EntryPointInfo[]>([])
   const overview = ref<DashboardOverview | null>(null)
+  const storageOverview = ref<StorageOverview | null>(null)
+  const platformStatus = ref<PlatformInstallStatus | null>(null)
+  const platformStatusError = ref<string | null>(null)
+  let platformStatusTimer: ReturnType<typeof setInterval> | undefined
+
+  async function loadPlatformStatus() {
+    try {
+      platformStatus.value = await fetchJSON<PlatformInstallStatus>('/platform/install-status')
+      platformStatusError.value = null
+    } catch (err) {
+      platformStatusError.value = err instanceof Error ? err.message : 'Unable to load platform install status.'
+    }
+  }
 
   async function load() {
     loading.value = true
     error.value = null
 
     try {
-      const [nextEntrypoints, nextOverview] = await Promise.all([
+      const [nextEntrypoints, nextOverview, nextStorageOverview] = await Promise.all([
         fetchJSON<EntryPointInfo[]>('/entrypoints'),
         fetchJSON<DashboardOverview>('/overview'),
+        loadRqliteStorageOverview(),
       ])
 
       entrypoints.value = nextEntrypoints
       overview.value = nextOverview
+      storageOverview.value = nextStorageOverview
     } catch (err) {
       error.value = err instanceof Error ? err.message : 'Unable to load dashboard data.'
       entrypoints.value = []
       overview.value = null
+      storageOverview.value = null
     } finally {
       loading.value = false
     }
   }
 
-  onMounted(load)
+  onMounted(() => {
+    void load()
+    void loadPlatformStatus()
+    platformStatusTimer = setInterval(loadPlatformStatus, 2000)
+  })
+  onBeforeUnmount(() => platformStatusTimer && clearInterval(platformStatusTimer))
 
   const features = computed(() =>
     overview.value?.features
@@ -86,6 +115,9 @@ export function useDashboardOverview() {
     error,
     entrypoints,
     overview,
+    storageOverview,
+    platformStatus,
+    platformStatusError,
     features,
     resourceGroups,
     reload: load,

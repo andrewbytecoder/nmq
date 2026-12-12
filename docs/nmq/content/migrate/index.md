@@ -1,11 +1,11 @@
 ---
-title: "NCP Migration"
-description: "根据概要设计整理的 NCP 演进方向与兼容性思路。"
+title: "NMQ Migration"
+description: "根据概要设计整理的 NMQ 演进方向与兼容性思路。"
 ---
 
 # Migrate
 
-NCP 的仓库里暂时没有像 Traefik 那样按版本拆分的迁移手册，但 `docs/概要设计/ncp平台概要设计/ncp概要设计.md` 已经明确描述了平台的演进目标。
+NMQ 的仓库里暂时没有像 Traefik 那样按版本拆分的迁移手册，但 `docs/概要设计/nmq平台概要设计/nmq概要设计.md` 已经明确描述了平台的演进目标。
 
 ## 当前可见的演进方向
 

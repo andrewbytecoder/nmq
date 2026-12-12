@@ -1,11 +1,11 @@
 ---
-title: "Set Up NCP with Kubernetes"
-description: "准备 K8s 环境、凭据和部署资产以供 NCP 调用。"
+title: "Set Up NMQ with Kubernetes"
+description: "准备 K8s 环境、凭据和部署资产以供 NMQ 调用。"
 ---
 
 # Kubernetes Setup
 
-NCP 在 Kubernetes 相关能力上更像“部署控制器”而不是“只消费 ingress 的业务服务”。
+NMQ 在 Kubernetes 相关能力上更像“部署控制器”而不是“只消费 ingress 的业务服务”。
 
 ## 需要准备的内容
 
@@ -22,6 +22,6 @@ NCP 在 Kubernetes 相关能力上更像“部署控制器”而不是“只消�
 
 ## 推荐部署方式
 
-- 把 `ncp.yaml`、证书和 `kube-config` 作为配置卷挂载。
+- 把 `nmq.yaml`、证书和 `kube-config` 作为配置卷挂载。
 - 把 `data/`、`packages/`、`tmp_pkg/` 作为持久卷挂载。
 - 通过 Service 暴露 11090、11091、11092，或者只暴露 WebUI/HTTPS 入口。

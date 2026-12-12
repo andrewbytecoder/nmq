@@ -1,11 +1,11 @@
 ---
-title: "NCP Operations"
-description: "从 CLI、包目录和部署流程理解 NCP 的日常运维路径。"
+title: "NMQ Operations"
+description: "从 CLI、包目录和部署流程理解 NMQ 的日常运维路径。"
 ---
 
 # Operations
 
-NCP 的日常运维基本围绕三件事展开：
+NMQ 的日常运维基本围绕三件事展开：
 
 - 启停和参数控制
 - 包与存储资产管理

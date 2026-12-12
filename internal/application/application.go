@@ -65,7 +65,7 @@ func New(options ...Option) (*Application, error) {
 	}
 
 	if app.logger == nil {
-		logger, _, err := utils.CreateProductZapLogger(
+		logger, err := utils.CreateProductZapLogger(
 			utils.SetLogLevel(zapcore.DebugLevel),
 			utils.SetLogMaxSize(50),
 			utils.SetLogMaxBackups(2),
@@ -328,7 +328,7 @@ func (app *Application) prepare() error {
 	viper.SetConfigType("yaml")
 	viper.SetEnvKeyReplacer(strings.NewReplacer("-", "_", ".", "_"))
 
-	if err := conf.ParseConfig(app.logger); err != nil {
+	if err := conf.GetConfig().ParseConfig(); err != nil {
 		return fmt.Errorf("parse configuration: %w", err)
 	}
 	if err := loadAgents(app.cfg); err != nil {

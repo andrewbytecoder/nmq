@@ -37,7 +37,7 @@
 
         var switcher = document.querySelector(".product-switcher .menu-item");
         if (switcher) {
-            switcher.classList.add("ncp-static-label", "ncp-product-switcher__label");
+            switcher.classList.add("nmq-static-label", "nmq-product-switcher__label");
             switcher.removeAttribute("href");
             switcher.removeAttribute("onclick");
             switcher.removeAttribute("aria-haspopup");

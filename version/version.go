@@ -6,9 +6,9 @@ import (
 )
 
 var (
-	Name = "ncp"
+	Name = "nmq"
 	// Package is filled at linking time
-	Package = "ncp/v1"
+	Package = "nmq/v1"
 
 	// Version holds the complete version number. Filled in at linking time.
 	Version = "1.0.0.1-beta+unknown"
@@ -74,7 +74,7 @@ func (info VersionInfo) String() string {
 func GetVersion() VersionInfo {
 	return VersionInfo{
 		Name:         Name,
-		Version:      version,
+		Version:      Version,
 		GitBranch:    gitBranch,
 		GitTag:       gitTag,
 		GitCommit:    gitCommit,

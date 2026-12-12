@@ -60,6 +60,7 @@ const effectiveFinderTheme = computed<VueFinderTheme>(() =>
 const finderConfig = computed(() => ({
   path: currentPath.value,
   theme: effectiveFinderTheme.value,
+  maxFileSize: Number.MAX_SAFE_INTEGER,
   showMenuBar: true,
   showToolbar: true,
   showTreeView: true,
@@ -86,10 +87,7 @@ const finderFeatures = {
   theme: false,
   pinned: false,
 }
-const themeItems = computed(() => [
-  { title: 'Auto (Follow App Theme)', value: 'auto' },
-  ...vueFinderThemes,
-])
+const themeItems = computed(() => [{ title: 'Auto (Follow App Theme)', value: 'auto' }, ...vueFinderThemes])
 const viewerKey = computed(() => `${effectiveFinderTheme.value}`)
 const themeCaption = computed(() =>
   themeMode.value === 'auto' ? `Auto (${isDark.value ? 'midnight' : 'silver'})` : themeMode.value,
@@ -241,13 +239,11 @@ async function uploadFiles(files: FileList | null) {
         <div class="eyebrow">FileView</div>
         <h1 class="page-title">File Viewer</h1>
         <p class="page-description">
-          Browse the current backend workdir, preview files, edit text-based content, and keep the file
-          manager theme aligned with the existing dashboard or override it with a dedicated VueFinder theme.
+          Browse the current backend workdir, preview files, edit text-based content, and keep the file manager theme
+          aligned with the existing dashboard or override it with a dedicated VueFinder theme.
         </p>
       </div>
-      <v-chip color="success" variant="tonal" prepend-icon="mdi-file-cabinet">
-        Workdir mounted
-      </v-chip>
+      <v-chip color="success" variant="tonal" prepend-icon="mdi-file-cabinet"> Workdir mounted </v-chip>
     </div>
 
     <v-card rounded="xl" variant="outlined">
@@ -269,7 +265,13 @@ async function uploadFiles(files: FileList | null) {
         <v-btn color="primary" variant="tonal" prepend-icon="mdi-upload" @click="openUploadPicker">
           Upload Files
         </v-btn>
-        <input ref="uploadInput" class="hidden-upload" type="file" multiple @change="uploadFiles(($event.target as HTMLInputElement).files)" />
+        <input
+          ref="uploadInput"
+          class="hidden-upload"
+          type="file"
+          multiple
+          @change="uploadFiles(($event.target as HTMLInputElement).files)"
+        />
       </v-card-text>
     </v-card>
 
@@ -345,7 +347,7 @@ async function uploadFiles(files: FileList | null) {
 
 .eyebrow {
   margin-bottom: 0.5rem;
-  color: #1f8aa8;
+  color: rgb(var(--v-theme-primary));
   font-size: 0.8rem;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -354,14 +356,14 @@ async function uploadFiles(files: FileList | null) {
 
 .page-title {
   margin: 0;
-  color: #16324f;
+  color: rgb(var(--v-theme-on-background));
   font-size: clamp(1.9rem, 3vw, 2.8rem);
 }
 
 .page-description {
   max-width: 56rem;
   margin: 0.85rem 0 0;
-  color: #54667a;
+  color: rgba(var(--v-theme-on-background), 0.68);
   line-height: 1.7;
 }
 
@@ -392,7 +394,7 @@ async function uploadFiles(files: FileList | null) {
 }
 
 .finder-card__body :deep(.vuefinder__status-bar) {
-  border-top: 1px solid rgba(22, 50, 79, 0.08);
+  border-top: 1px solid rgba(var(--v-theme-on-surface), 0.12);
 }
 
 .finder-card__body :deep(.vuefinder__main__fixed) {

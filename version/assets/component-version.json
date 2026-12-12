@@ -1,0 +1,10 @@
+{
+  "name": "nmq",
+  "version": "1.0.0",
+  "components": [
+    { "name": "mq", "version": "1.0.0" },
+    { "name": "proxy", "version": "1.0.0" },
+    { "name": "storages", "version": "1.0.0" },
+    { "name": "webui", "version": "1.0.0" }
+  ]
+}

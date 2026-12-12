@@ -57,6 +57,3 @@ Thumbs.db
 !.yarn/sdks
 !.yarn/versions
 
-# static assets
-static/*
-!static/DONT-EDIT-FILES-IN-THIS-DIRECTORY.md

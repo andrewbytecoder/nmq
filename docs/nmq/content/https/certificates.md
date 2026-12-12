@@ -1,11 +1,11 @@
 ---
-title: "NCP Certificates"
-description: "NCP 当前证书文件布局与管理约定。"
+title: "NMQ Certificates"
+description: "NMQ 当前证书文件布局与管理约定。"
 ---
 
 # Certificates
 
-NCP 当前实现对证书的要求比较直接：运行时只要能拿到 `server.crt` 和 `server.key` 即可启动 HTTPS。
+NMQ 当前实现对证书的要求比较直接：运行时只要能拿到 `server.crt` 和 `server.key` 即可启动 HTTPS。
 
 ## 路径解析规则
 

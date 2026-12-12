@@ -1,11 +1,11 @@
 ---
-title: "NCP Quick Start on Kubernetes"
-description: "理解 NCP 与 Kubernetes/Helm 资产的最短路径。"
+title: "NMQ Quick Start on Kubernetes"
+description: "理解 NMQ 与 Kubernetes/Helm 资产的最短路径。"
 ---
 
 # Kubernetes Quick Start
 
-NCP 仓库不是只有一个服务镜像，它同时包含了自身运行时和大量部署资产。Kubernetes 相关内容主要分布在以下位置：
+NMQ 仓库不是只有一个服务镜像，它同时包含了自身运行时和大量部署资产。Kubernetes 相关内容主要分布在以下位置：
 
 - `pkg/kube`: Kubernetes 客户端封装
 - `plugins/dpcore/helmclient`: Helm 客户端装配
@@ -14,7 +14,7 @@ NCP 仓库不是只有一个服务镜像，它同时包含了自身运行时和�
 
 ## 启动思路
 
-1. 先把 `ncp` 作为控制面服务启动。
+1. 先把 `nmq` 作为控制面服务启动。
 2. 通过 `kube-config/config.yaml` 或集群内凭据让 `dpcore` 能访问集群。
 3. 通过 `dpproxy` 的部署管理 API 调用 Helm/拓扑/包管理能力。
 

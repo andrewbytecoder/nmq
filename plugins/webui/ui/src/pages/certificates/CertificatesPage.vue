@@ -85,13 +85,11 @@ function formatDate(value: unknown) {
         <div class="eyebrow">Certificates</div>
         <h1 class="page-title">Certificates</h1>
         <p class="page-description">
-          Browse certificate inventory in the Vue UI, including status, SAN coverage, issuing authority,
-          expiry date, and quick navigation into the dedicated certificate detail page.
+          Inspect the certificate currently used by the NCP HTTPS service, including SAN coverage, issuing authority,
+          expiry date, and detailed X.509 metadata.
         </p>
       </div>
-      <v-chip color="success" variant="tonal" prepend-icon="mdi-certificate-outline">
-        Vue collection page active
-      </v-chip>
+      <v-chip color="success" variant="tonal" prepend-icon="mdi-certificate-outline"> NCP HTTPS certificate </v-chip>
     </div>
 
     <v-card rounded="xl" variant="outlined">
@@ -196,9 +194,7 @@ function formatDate(value: unknown) {
     <div class="pagination-row">
       <div class="page-meta">Page {{ currentPage }} of {{ pageCount }}</div>
       <div class="page-actions">
-        <v-btn :disabled="!canGoPrevious" variant="outlined" @click="currentPage = currentPage - 1">
-          Previous
-        </v-btn>
+        <v-btn :disabled="!canGoPrevious" variant="outlined" @click="currentPage = currentPage - 1"> Previous </v-btn>
         <v-btn :disabled="!canGoNext" color="primary" variant="flat" @click="currentPage = currentPage + 1">
           Next
         </v-btn>
@@ -208,19 +204,81 @@ function formatDate(value: unknown) {
 </template>
 
 <style scoped>
-.page-shell { display: grid; gap: 1.25rem; }
-.page-header { display: flex; justify-content: space-between; gap: 1rem; align-items: flex-start; }
-.eyebrow { margin-bottom: 0.5rem; color: #1f8aa8; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
-.page-title { margin: 0; color: #16324f; font-size: clamp(1.9rem, 3vw, 2.8rem); }
-.page-description { max-width: 56rem; margin: 0.85rem 0 0; color: #54667a; line-height: 1.7; }
-.certificate-table :deep(th) { color: #5c6d7d; font-weight: 700; }
-.certificate-table :deep(td) { vertical-align: top; }
-.sans-cell { max-width: 24rem; color: #33495c; line-height: 1.6; word-break: break-word; }
-.name-link { color: #1f8aa8; font-weight: 600; text-decoration: none; }
-.name-link:hover { text-decoration: underline; }
-.empty-state { color: #66788a; text-align: center; }
-.pagination-row { display: flex; justify-content: space-between; gap: 1rem; align-items: center; }
-.page-meta { color: #66788a; }
-.page-actions { display: flex; gap: 0.75rem; }
-@media (max-width: 960px) { .page-header, .pagination-row { flex-direction: column; align-items: stretch; } .page-actions { width: 100%; } }
+.page-shell {
+  display: grid;
+  gap: 1.25rem;
+}
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: flex-start;
+}
+.eyebrow {
+  margin-bottom: 0.5rem;
+  color: #1f8aa8;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.page-title {
+  margin: 0;
+  color: #16324f;
+  font-size: clamp(1.9rem, 3vw, 2.8rem);
+}
+.page-description {
+  max-width: 56rem;
+  margin: 0.85rem 0 0;
+  color: #54667a;
+  line-height: 1.7;
+}
+.certificate-table :deep(th) {
+  color: #5c6d7d;
+  font-weight: 700;
+}
+.certificate-table :deep(td) {
+  vertical-align: top;
+}
+.sans-cell {
+  max-width: 24rem;
+  color: #33495c;
+  line-height: 1.6;
+  word-break: break-word;
+}
+.name-link {
+  color: #1f8aa8;
+  font-weight: 600;
+  text-decoration: none;
+}
+.name-link:hover {
+  text-decoration: underline;
+}
+.empty-state {
+  color: #66788a;
+  text-align: center;
+}
+.pagination-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: center;
+}
+.page-meta {
+  color: #66788a;
+}
+.page-actions {
+  display: flex;
+  gap: 0.75rem;
+}
+@media (max-width: 960px) {
+  .page-header,
+  .pagination-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .page-actions {
+    width: 100%;
+  }
+}
 </style>

@@ -1,3 +1,5 @@
+//go:build websocket_server
+
 package main
 
 import (

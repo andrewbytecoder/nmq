@@ -1,45 +1,9 @@
 ---
-title: "NCP SQLite Storage"
-description: "NCP 默认 SQLite 存储的职责边界。"
+title: SQLite 与 rqlite
 ---
 
-# SQLite Storage
+# SQLite 与 rqlite
 
-`dpcore` 默认把 SQLite 作为平台状态存储。
+`plugins/storages` 提供 SQLite/rqlite 驱动、自动迁移和 repository 支撑。数据库配置位于 `internal/config.DatabaseConfig`，路径为相对路径时以应用工作目录为基准。
 
-## 连接方式
-
-- 默认类型：`sqlite`
-- 默认路径：`data/dp.db`
-- 创建位置：`plugins/dpcore/storage.NewStorage(...)`
-
-## 自动迁移
-
-启动时会执行两次相关动作：
-
-1. `storage.AutoMigrate(dp.storage)`
-2. `dp.storage.AutoMigrate()`
-
-这说明运行时本身会主动维护表结构。
-
-## 当前数据域
-
-根据 storage 子包和接口定义，至少覆盖：
-
-- `idc_info`
-- `product_info`
-- `deploy_ip_info`
-- `cert_info`
-- `topo_info`
-- `operate_log`
-- `service_group_mng`
-- `config_data`
-
-## 只读查看方式
-
-`webui` 提供：
-
-- `GET /api/storage/sqlite`
-- `GET /api/storage/sqlite/:tableName`
-
-适合做运维排查和表结构确认。
+该组件仍在从上游业务模型中拆分，当前不由 `cmd/nmq` 默认注册。需要启用时，应先确认依赖的接口服务和 rqlite 安装能力均已注册，并在启动前完成迁移测试。

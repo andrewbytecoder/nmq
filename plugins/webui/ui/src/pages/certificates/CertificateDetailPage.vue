@@ -23,12 +23,14 @@ const daysLeft = computed(() => {
   return Math.floor((new Date(certificate.value.notAfter).getTime() - Date.now()) / (1000 * 60 * 60 * 24))
 })
 
-const issuedToEntries = computed(() => [
-  { label: 'Common Name', value: certificate.value.commonName || displayName.value },
-  { label: 'Organization', value: certificate.value.organization || '-' },
-  { label: 'Country', value: certificate.value.country || '-' },
-  { label: 'Status', value: certificate.value.status || '-' },
-].filter((entry) => entry.value))
+const issuedToEntries = computed(() =>
+  [
+    { label: 'Common Name', value: certificate.value.commonName || displayName.value },
+    { label: 'Organization', value: certificate.value.organization || '-' },
+    { label: 'Country', value: certificate.value.country || '-' },
+    { label: 'Status', value: certificate.value.status || '-' },
+  ].filter((entry) => entry.value),
+)
 
 const issuedByEntries = computed(() => [
   { label: 'Common Name', value: certificate.value.issuerCN || '-' },
@@ -56,7 +58,7 @@ const fingerprintEntries = computed(() => [
   { label: 'Public Key', value: certificate.value.publicKeyFingerprint || '-' },
 ])
 
-const sans = computed(() => ((certificate.value.sans as string[]) || []))
+const sans = computed(() => (certificate.value.sans as string[]) || [])
 </script>
 
 <template>
@@ -66,13 +68,11 @@ const sans = computed(() => ((certificate.value.sans as string[]) || []))
         <div class="eyebrow">Certificates</div>
         <h1 class="detail-title">{{ certificate.commonName || displayName }}</h1>
         <p class="detail-description">
-          Inspect the selected certificate, including issued-to metadata, issuer information, validity,
-          technical properties, SAN coverage, and SHA-256 fingerprints.
+          Inspect the certificate loaded by the NCP HTTPS service, including issued-to metadata, issuer information,
+          validity, technical properties, SAN coverage, and SHA-256 fingerprints.
         </p>
       </div>
-      <v-chip color="primary" variant="tonal" prepend-icon="mdi-certificate-outline">
-        Certificate
-      </v-chip>
+      <v-chip color="primary" variant="tonal" prepend-icon="mdi-certificate-outline"> Certificate </v-chip>
     </div>
 
     <v-alert
@@ -180,16 +180,68 @@ const sans = computed(() => ((certificate.value.sans as string[]) || []))
 </template>
 
 <style scoped>
-.detail-shell { display: grid; gap: 1.25rem; }
-.detail-header { display: flex; justify-content: space-between; gap: 1rem; align-items: flex-start; }
-.eyebrow { margin-bottom: 0.5rem; color: #1f8aa8; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
-.detail-title { margin: 0; color: #16324f; font-size: clamp(1.9rem, 3vw, 2.8rem); word-break: break-word; }
-.detail-description { max-width: 56rem; margin: 0.85rem 0 0; color: #54667a; line-height: 1.7; }
-.summary-grid { display: grid; gap: 1rem; }
-.summary-item { display: grid; gap: 0.4rem; }
-.summary-label { color: #607286; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
-.summary-value { color: #223748; line-height: 1.7; word-break: break-word; }
-.chip-wrap { display: flex; flex-wrap: wrap; gap: 0.45rem; }
-.empty-copy { color: #66788a; }
-@media (max-width: 960px) { .detail-header { flex-direction: column; align-items: stretch; } }
+.detail-shell {
+  display: grid;
+  gap: 1.25rem;
+}
+.detail-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: flex-start;
+}
+.eyebrow {
+  margin-bottom: 0.5rem;
+  color: #1f8aa8;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.detail-title {
+  margin: 0;
+  color: #16324f;
+  font-size: clamp(1.9rem, 3vw, 2.8rem);
+  word-break: break-word;
+}
+.detail-description {
+  max-width: 56rem;
+  margin: 0.85rem 0 0;
+  color: #54667a;
+  line-height: 1.7;
+}
+.summary-grid {
+  display: grid;
+  gap: 1rem;
+}
+.summary-item {
+  display: grid;
+  gap: 0.4rem;
+}
+.summary-label {
+  color: #607286;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.summary-value {
+  color: #223748;
+  line-height: 1.7;
+  word-break: break-word;
+}
+.chip-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+.empty-copy {
+  color: #66788a;
+}
+@media (max-width: 960px) {
+  .detail-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
 </style>

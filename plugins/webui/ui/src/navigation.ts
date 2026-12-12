@@ -130,10 +130,34 @@ export const navSections: NavSection[] = [
     label: 'STORAGE',
     items: [
       {
-        path: '/storage/sqlite',
-        label: 'SQLITE',
+        path: '/storage/rqlite/home',
+        label: 'Home',
+        icon: 'mdi-home-outline',
+        description: 'Inspect rqlite cluster health and node topology.',
+      },
+      {
+        path: '/storage/rqlite/schema',
+        label: 'Schema',
         icon: 'mdi-database-outline',
-        description: 'Browse dpcore SQLite tables, row counts, and key metadata from the embedded web UI.',
+        description: 'Inspect rqlite tables, columns, keys, and create statements.',
+      },
+      {
+        path: '/storage/rqlite/query',
+        label: 'Query',
+        icon: 'mdi-code-tags',
+        description: 'Run SQL directly against the configured rqlite cluster.',
+      },
+      {
+        path: '/storage/rqlite/backup',
+        label: 'Backup',
+        icon: 'mdi-database-export-outline',
+        description: 'Download a native SQLite or SQL backup from rqlite.',
+      },
+      {
+        path: '/storage/rqlite/restore',
+        label: 'Restore',
+        icon: 'mdi-database-import-outline',
+        description: 'Restore a SQLite database or SQL dump into rqlite.',
       },
     ],
   },

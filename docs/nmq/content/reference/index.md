@@ -1,11 +1,11 @@
 ---
-title: "NCP Reference"
-description: "NCP 的配置、运行布局、组件接口和数据模型参考。"
+title: "NMQ Reference"
+description: "NMQ 的配置、运行布局、组件接口和数据模型参考。"
 ---
 
 # Reference
 
-本节用于快速查找 NCP 的技术事实，而不是讲解背景。
+本节用于快速查找 NMQ 的技术事实，而不是讲解背景。
 
 ## 你会在这里找到
 

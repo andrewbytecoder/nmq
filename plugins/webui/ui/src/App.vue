@@ -3,7 +3,6 @@ import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useDisplay, useTheme } from 'vuetify'
 
-import { useHubDemoManifest } from './composables/useHubDemoManifest'
 import { navSections } from './navigation'
 
 const drawer = ref(true)
@@ -11,7 +10,6 @@ const rail = ref(false)
 const route = useRoute()
 const display = useDisplay()
 const theme = useTheme()
-const { navSection: hubDemoNavSection } = useHubDemoManifest()
 
 const usesTemporaryDrawer = computed(() => display.mdAndDown.value)
 const isRail = computed(() => rail.value && !usesTemporaryDrawer.value)
@@ -23,7 +21,6 @@ const drawerOffset = computed(() => {
   return isRail.value ? 72 : 296
 })
 const pageTitle = computed(() => (typeof route.meta.title === 'string' ? route.meta.title : 'Dashboard'))
-const mergedNavSections = computed(() => [...navSections, hubDemoNavSection.value])
 
 const isDark = computed(() => theme.global.name.value === 'dark')
 const appShellStyle = computed(() => ({
@@ -36,6 +33,7 @@ watch(
   (isTemporary) => {
     if (isTemporary) {
       rail.value = false
+      drawer.value = false
       return
     }
 
@@ -85,17 +83,12 @@ function toggleDrawer() {
       </div>
 
       <div class="drawer-body">
-        <template v-for="section in mergedNavSections" :key="section.key">
+        <template v-for="section in navSections" :key="section.key">
           <div v-if="section.label && !isRail" class="section-label">
             {{ section.label }}
           </div>
 
-          <v-list
-            nav
-            density="comfortable"
-            bg-color="transparent"
-            :class="{ 'nav-list--rail': isRail }"
-          >
+          <v-list nav density="comfortable" bg-color="transparent" :class="{ 'nav-list--rail': isRail }">
             <v-list-item
               v-for="item in section.items"
               :key="item.path"
@@ -121,25 +114,7 @@ function toggleDrawer() {
       <v-app-bar-title>{{ pageTitle }}</v-app-bar-title>
 
       <template #append>
-        <v-btn
-          icon
-          variant="text"
-          :href="'https://doc.traefik.io/traefik/'"
-          target="_blank"
-          rel="noreferrer"
-        >
-          <v-icon icon="mdi-book-open-page-variant-outline" />
-        </v-btn>
-        <v-btn
-          icon
-          variant="text"
-          href="https://github.com/traefik/traefik/"
-          target="_blank"
-          rel="noreferrer"
-        >
-          <v-icon icon="mdi-github" />
-        </v-btn>
-        <v-btn icon variant="text" @click="toggleTheme">
+        <v-btn icon variant="text" :title="isDark ? 'Use light theme' : 'Use dark theme'" @click="toggleTheme">
           <v-icon :icon="isDark ? 'mdi-weather-sunny' : 'mdi-weather-night'" />
         </v-btn>
       </template>
@@ -220,7 +195,15 @@ function toggleDrawer() {
 }
 
 .page-container {
+  width: 100%;
+  min-width: 0;
   padding: 1.5rem;
   max-width: 1600px;
+  overflow-x: auto;
+  scrollbar-gutter: stable;
+}
+
+:global(.v-main) {
+  min-width: 0;
 }
 </style>

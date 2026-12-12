@@ -1,11 +1,11 @@
 ---
-title: "NCP HTTPS Overview"
-description: "NCP 的 HTTPS 监听方式、证书来源和相关端口。"
+title: "NMQ HTTPS Overview"
+description: "NMQ 的 HTTPS 监听方式、证书来源和相关端口。"
 ---
 
 # HTTPS Overview
 
-NCP 的 HTTPS 入口由 `dpproxy` 组件在启动阶段创建。
+NMQ 的 HTTPS 入口由 `dpproxy` 组件在启动阶段创建。
 
 ## 启动方式
 

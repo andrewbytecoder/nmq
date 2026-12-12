@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/andrewbytecoder/nmq/internal/config/dynamic"
+	"go.uber.org/zap"
 )
 
 // TransportManager manages transport used for backend communications.
@@ -43,7 +44,7 @@ func (r *ProxyBuilder) Build(cfgName string, targetURL *url.URL, passHostHeader,
 
 	// Wrapping the roundTripper with the Tracing roundTripper,
 	// to create, if necessary, the reverseProxy client span and the semConv client metric.
-	roundTripper = newObservabilityRoundTripper(r.semConvMetricsRegistry, roundTripper)
+	roundTripper = newObservabilityRoundTripper(roundTripper)
 
-	return buildSingleHostProxy(targetURL, passHostHeader, preservePath, flushInterval, roundTripper, r.bufferPool), nil
+	return buildSingleHostProxy(zap.NewNop(), targetURL, passHostHeader, preservePath, flushInterval, roundTripper, r.bufferPool), nil
 }

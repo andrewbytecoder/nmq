@@ -28,24 +28,24 @@ func loadAgents(cfg Config) error {
 }
 
 func goPsEnabledByEnvironment() bool {
-	return runtime.GOOS == "windows" || strings.EqualFold(os.Getenv("DP_GOPROF_ENABLE"), "true")
+	return runtime.GOOS == "windows" || envEnabled("NMQ_GOPS_ENABLE", "DP_GOPROF_ENABLE")
 }
 
 func pyroscopeEnabledByEnvironment() bool {
-	return strings.EqualFold(os.Getenv("DP_PYROSCOPE_ENABLE"), "true")
+	return envEnabled("NMQ_PYROSCOPE_ENABLE", "DP_PYROSCOPE_ENABLE")
 }
 
 func startPyroscope() error {
-	address := os.Getenv("DP_PYROSCOPE_SERVER_ADDRESS")
+	address := firstEnvironmentValue("NMQ_PYROSCOPE_SERVER_ADDRESS", "DP_PYROSCOPE_SERVER_ADDRESS")
 	if address == "" {
-		return fmt.Errorf("DP_PYROSCOPE_SERVER_ADDRESS is empty")
+		return fmt.Errorf("NMQ_PYROSCOPE_SERVER_ADDRESS is empty")
 	}
 	if !check.IsValidPyroscopeAddress(address) {
-		return fmt.Errorf("DP_PYROSCOPE_SERVER_ADDRESS is invalid: %s", address)
+		return fmt.Errorf("NMQ_PYROSCOPE_SERVER_ADDRESS is invalid: %s", address)
 	}
 
 	_, err := pyroscope.Start(pyroscope.Config{
-		ApplicationName: "dp.ncp.service",
+		ApplicationName: "nmq.service",
 		ServerAddress:   address,
 		Logger:          pyroscope.StandardLogger,
 		ProfileTypes: []pyroscope.ProfileType{
@@ -65,4 +65,17 @@ func startPyroscope() error {
 		return fmt.Errorf("start pyroscope: %w", err)
 	}
 	return nil
+}
+
+func envEnabled(names ...string) bool {
+	return strings.EqualFold(firstEnvironmentValue(names...), "true")
+}
+
+func firstEnvironmentValue(names ...string) string {
+	for _, name := range names {
+		if value := strings.TrimSpace(os.Getenv(name)); value != "" {
+			return value
+		}
+	}
+	return ""
 }

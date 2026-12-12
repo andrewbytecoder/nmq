@@ -10,7 +10,7 @@ import (
 	"github.com/andrewbytecoder/nmq/internal/application"
 	"github.com/andrewbytecoder/nmq/pkg/utils"
 	"github.com/andrewbytecoder/nmq/plugins/mq"
-	"github.com/andrewbytecoder/nmq/plugins/webui"
+	"github.com/andrewbytecoder/nmq/plugins/proxy"
 	"github.com/andrewbytecoder/nmq/version"
 	"go.uber.org/zap"
 	"go.uber.org/zap/zapcore"
@@ -26,7 +26,7 @@ func run() int {
 	defer stop()
 
 	// 创建日志记录器， 每个 50M, 两个备份，最多三个，备份日志最长保存30天，压缩备份日志
-	logger, _, err := utils.CreateProductZapLogger(utils.SetLogLevel(zapcore.DebugLevel),
+	logger, err := utils.CreateProductZapLogger(utils.SetLogLevel(zapcore.DebugLevel),
 		utils.SetLogMaxSize(50), utils.SetLogMaxBackups(2),
 		utils.SetLogMaxAge(30), utils.SetLogCompress(true),
 		utils.SetLogFilename("./log/nmq.log"), utils.SetLogLevelKey("nmq"),
@@ -42,12 +42,12 @@ func run() int {
 
 	app, err := newApplication(logger)
 	if err != nil {
-		logger.Error("create NCP application", zap.Error(err))
+		logger.Error("create NMQ application", zap.Error(err))
 		return 1
 	}
 
 	if err := app.ExecuteContext(ctx); err != nil {
-		logger.Error("execute NCP", zap.Error(err))
+		logger.Error("execute NMQ", zap.Error(err))
 		return 1
 	}
 	return 0
@@ -68,7 +68,7 @@ func newApplication(logger *zap.Logger) (*application.Application, error) {
 	// register sibling components themselves.
 	if err := app.Register(
 		mq.New(),
-		webui.New(),
+		proxy.New(),
 	); err != nil {
 		logger.Error("Register components failed.")
 		return nil, err

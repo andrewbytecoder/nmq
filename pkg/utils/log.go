@@ -1,7 +1,10 @@
 package utils
 
 import (
+	"fmt"
 	"os"
+	"strings"
+	"sync"
 
 	"go.uber.org/zap"
 	"go.uber.org/zap/zapcore"
@@ -13,6 +16,68 @@ type LogConfig struct {
 	level            zapcore.Level      // 日志输出级别（debug/info/warn/error/fatal
 	levelKey         string             // JSON 输出中表示日志级别的字段名。
 	consoleWriter    bool               // 是否将日志输出到控制台
+
+	functionKey string
+}
+
+type productLoggerLevel struct {
+	atomic  zap.AtomicLevel
+	mu      sync.RWMutex
+	display string
+}
+
+var productLoggerLevels sync.Map
+
+func parseProductLogLevel(value string) (zapcore.Level, string, error) {
+	display := strings.ToUpper(strings.TrimSpace(value))
+	switch display {
+	case "TRACE", "DEBUG":
+		return zapcore.DebugLevel, display, nil
+	case "INFO":
+		return zapcore.InfoLevel, display, nil
+	case "WARN":
+		return zapcore.WarnLevel, display, nil
+	case "ERROR":
+		return zapcore.ErrorLevel, display, nil
+	default:
+		return zapcore.InfoLevel, "", fmt.Errorf("log level %q is not supported", value)
+	}
+}
+
+func ValidateProductLogLevel(value string) (string, error) {
+	_, display, err := parseProductLogLevel(value)
+	return display, err
+}
+
+// SetProductLoggerLevel changes the threshold of a logger created by
+// CreateProductZapLogger without replacing the shared logger instance.
+func SetProductLoggerLevel(logger *zap.Logger, value string) (string, error) {
+	level, display, err := parseProductLogLevel(value)
+	if err != nil {
+		return "", err
+	}
+	controllerValue, ok := productLoggerLevels.Load(logger)
+	if !ok {
+		return "", fmt.Errorf("logger does not support runtime level changes")
+	}
+	controller := controllerValue.(*productLoggerLevel)
+	controller.atomic.SetLevel(level)
+	controller.mu.Lock()
+	controller.display = display
+	controller.mu.Unlock()
+	return display, nil
+}
+
+// GetProductLoggerLevel returns the Java-compatible display level.
+func GetProductLoggerLevel(logger *zap.Logger) (string, error) {
+	controllerValue, ok := productLoggerLevels.Load(logger)
+	if !ok {
+		return "", fmt.Errorf("logger does not support runtime level changes")
+	}
+	controller := controllerValue.(*productLoggerLevel)
+	controller.mu.RLock()
+	defer controller.mu.RUnlock()
+	return controller.display, nil
 }
 
 // An Option configures a Logger.
@@ -76,6 +141,13 @@ func SetLogLevelKey(levelKey string) Option {
 	})
 }
 
+// SetLogFunctionKey 设置输出函数名字
+func SetLogFunctionKey(functionKey string) Option {
+	return optionFunc(func(c *LogConfig) {
+		c.functionKey = functionKey
+	})
+}
+
 func SetConsoleWriterSyncer(consoleWriter bool) Option {
 	return optionFunc(func(c *LogConfig) {
 		c.consoleWriter = consoleWriter
@@ -83,8 +155,7 @@ func SetConsoleWriterSyncer(consoleWriter bool) Option {
 }
 
 // CreateProductZapLogger 创建一个生产级别的 zap 日志记录器。
-// 返回的 zap.AtomicLevel 可用于运行时动态修改日志等级。
-func CreateProductZapLogger(op ...Option) (*zap.Logger, zap.AtomicLevel, error) {
+func CreateProductZapLogger(op ...Option) (*zap.Logger, error) {
 	logConfig := &LogConfig{
 		lumberjackLogger: &lumberjack.Logger{},
 	}
@@ -108,8 +179,7 @@ func CreateProductZapLogger(op ...Option) (*zap.Logger, zap.AtomicLevel, error) 
 	encoderConfig := zap.NewProductionEncoderConfig()
 	encoderConfig.EncodeTime = zapcore.ISO8601TimeEncoder // 时间格式
 	encoderConfig.LevelKey = logConfig.levelKey
-
-	// 使用 AtomicLevel 替代静态 Level，支持运行时动态修改
+	encoderConfig.FunctionKey = logConfig.functionKey
 	atomicLevel := zap.NewAtomicLevelAt(logConfig.level)
 	core := zapcore.NewCore(
 		zapcore.NewJSONEncoder(encoderConfig), // 使用 JSON 格式编码日志
@@ -119,5 +189,9 @@ func CreateProductZapLogger(op ...Option) (*zap.Logger, zap.AtomicLevel, error) 
 
 	// 创建 zap logger
 	logger := zap.New(core, zap.AddCaller()) // 添加调用者信息
-	return logger, atomicLevel, nil
+	productLoggerLevels.Store(logger, &productLoggerLevel{
+		atomic:  atomicLevel,
+		display: strings.ToUpper(logConfig.level.String()),
+	})
+	return logger, nil
 }

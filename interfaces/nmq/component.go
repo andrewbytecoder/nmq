@@ -1,4 +1,4 @@
-// Package ncp defines the contracts shared by the NCP application and its components.
+// Package nmq defines the contracts shared by the NMQ application and its components.
 package nmq
 
 import (
@@ -27,7 +27,7 @@ type Context interface {
 	GetRemoterWorkDir() string
 }
 
-// Component is the lifecycle contract implemented by every NCP component.
+// Component is the lifecycle contract implemented by every NMQ component.
 // Dependencies must contain component names, not service names.
 type Component interface {
 	Name() string

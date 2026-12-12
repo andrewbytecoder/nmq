@@ -1,6 +1,6 @@
 ---
-title: "NCP HTTP API Surface"
-description: "NCP 当前仓库里可见的 HTTP API 分组。"
+title: "NMQ HTTP API Surface"
+description: "NMQ 当前仓库里可见的 HTTP API 分组。"
 ---
 
 # HTTP API Surface
