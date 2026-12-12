@@ -1,0 +1,31 @@
+[Unit]
+Description=nmq service
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User={{.RunUser}}
+Group={{.RunUser}}
+WorkingDirectory={{.WorkDir}}
+Environment=NMQ_GOPS_ENABLE=true
+ExecStart={{.BinaryPath}} proxy \
+  --work.dir={{.WorkDir}} \
+  --remoter.work.dir={{.RemoteDir}} \
+  --config.file={{.ConfigPath}}
+KillSignal=SIGTERM
+TimeoutStopSec=30
+Restart=on-failure
+RestartSec=5
+LimitNOFILE=65535
+LimitNPROC=65535
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier={{.ServiceName}}
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=false
+
+[Install]
+WantedBy=multi-user.target
+

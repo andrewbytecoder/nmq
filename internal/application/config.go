@@ -27,9 +27,9 @@ type componentConfig struct {
 func defaultConfig() Config {
 	return Config{
 		poolSize:   10,
-		configFile: "ncp.yaml",
+		configFile: "nmq.yaml",
 		metrics: metricsConfig{
-			prefix:         "ncp",
+			prefix:         "nmq",
 			enabled:        true,
 			processMetrics: true,
 			goMetrics:      true,

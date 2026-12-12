@@ -449,7 +449,7 @@ func TestRepositorySystemdTemplatesRender(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(nmqUnit), "ExecStart=/home/nmq/bin/nmq dpproxy") {
+	if !strings.Contains(string(nmqUnit), "ExecStart=/home/nmq/bin/nmq proxy") {
 		t.Fatalf("unexpected NMQ unit:\n%s", nmqUnit)
 	}
 	if strings.Contains(string(nmqUnit), "ProtectSystem=") || strings.Contains(string(nmqUnit), "ReadWritePaths=") {

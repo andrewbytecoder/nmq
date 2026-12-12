@@ -23,7 +23,7 @@ import (
 
 const shutdownTimeout = 15 * time.Second
 
-// Application is the NCP composition root and component lifecycle owner.
+// Application is the NMQ composition root and component lifecycle owner.
 type Application struct {
 	cfg    Config
 	logger *zap.Logger
@@ -71,11 +71,11 @@ func New(options ...Option) (*Application, error) {
 			utils.SetLogMaxBackups(2),
 			utils.SetLogMaxAge(30),
 			utils.SetLogCompress(true),
-			utils.SetLogFilename("./log/ncp.log"),
-			utils.SetLogLevelKey("ncp"),
+			utils.SetLogFilename("./log/nmq.log"),
+			utils.SetLogLevelKey("nmq"),
 		)
 		if err != nil {
-			return nil, fmt.Errorf("create NCP logger: %w", err)
+			return nil, fmt.Errorf("create NMQ logger: %w", err)
 		}
 		app.logger = logger
 	}
@@ -222,7 +222,7 @@ func (app *Application) start(ctx context.Context) error {
 		return nil
 	}
 	if app.stopped {
-		return errors.New("NCP application cannot be restarted after shutdown")
+		return errors.New("NMQ application cannot be restarted after shutdown")
 	}
 
 	order, err := app.resolveOrder()
@@ -262,7 +262,7 @@ func (app *Application) start(ctx context.Context) error {
 	}
 
 	app.started = true
-	app.logger.Info("NCP components started", zap.Strings("order", order))
+	app.logger.Info("NMQ components started", zap.Strings("order", order))
 	return nil
 }
 
@@ -309,7 +309,7 @@ func (app *Application) stopLocked(ctx context.Context) error {
 	if pool != nil {
 		pool.Release()
 	}
-	app.logger.Info("NCP components stopped")
+	app.logger.Info("NMQ components stopped")
 	return result
 }
 
@@ -540,7 +540,7 @@ func (app *Application) Submit(task func()) error {
 	pool := app.pool
 	app.mu.RUnlock()
 	if pool == nil {
-		return errors.New("NCP worker pool is not running")
+		return errors.New("NMQ worker pool is not running")
 	}
 	return pool.Submit(task)
 }

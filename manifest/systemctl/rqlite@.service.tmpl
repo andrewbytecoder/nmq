@@ -1,0 +1,24 @@
+[Unit]
+Description=rqlited node %i
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User={{.RunUser}}
+Group={{.RunUser}}
+Environment=RQLITED={{.BinaryPath}}
+Environment=DATA_ROOT={{.DataDir}}
+ExecStart=/bin/sh -c 'exec ${RQLITED} -node-id {{.NodeID}} -http-addr {{.HTTPAddress}} -raft-addr {{.RaftAddress}}{{if .JoinAddress}} -join {{.JoinAddress}}{{end}} ${DATA_ROOT}/n%i'
+Restart=on-failure
+RestartSec=5
+LimitNOFILE=65536
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=false
+ReadWritePaths={{.DataDir}}
+
+[Install]
+WantedBy=multi-user.target
+
